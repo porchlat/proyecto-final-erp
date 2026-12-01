@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}Movimientos{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Movimientos de inventario</h1>
+<p class="text-muted">Cada cambio de stock queda enlazado a la orden de trabajo o compra que lo originó.</p>
+{% include "inventario/_movimientos.html" with mostrar_producto=True %}
+{% endblock %}

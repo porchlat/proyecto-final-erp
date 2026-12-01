@@ -1,0 +1,17 @@
+<table class="table table-sm table-striped bg-white">
+  <thead><tr><th>Fecha</th>{% if mostrar_producto %}<th>Repuesto</th>{% endif %}<th>Tipo</th><th class="text-end">Cantidad</th><th class="text-end">Stock resultante</th><th>Documento origen</th></tr></thead>
+  <tbody>
+  {% for m in movimientos %}
+    <tr>
+      <td>{{ m.fecha|date:"d/m/Y H:i" }}</td>
+      {% if mostrar_producto %}<td>{{ m.producto.codigo }}</td>{% endif %}
+      <td>{% if m.tipo == "ENTRADA" %}<span class="badge text-bg-success">Entrada</span>{% else %}<span class="badge text-bg-warning">Salida</span>{% endif %}</td>
+      <td class="text-end">{{ m.cantidad }}</td>
+      <td class="text-end">{{ m.stock_resultante }}</td>
+      <td>{% if m.repuesto_usado_id %}<a href="{% url 'servicios:orden_detalle' m.repuesto_usado.orden_id %}">OT {{ m.repuesto_usado.orden_id }}</a>{% elif m.compra_id %}Compra {{ m.compra_id }}{% else %}—{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">Sin movimientos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,138 @@
+"""Carga datos de prueba del taller: repuestos, proveedores, clientes, vehículos,
+mecánicos y 4 semanas de órdenes de trabajo con sus facturas.
+
+Uso:  python manage.py cargar_datos          (solo si la base está vacía)
+      python manage.py cargar_datos --reset  (borra todo y vuelve a cargar)
+"""
+import random
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from facturacion.models import Factura
+from facturacion.services import facturar, registrar_pago
+from inventario.models import Compra, MovimientoInventario, OfertaProveedor, Producto, Proveedor
+from inventario.services import registrar_compra
+from servicios.models import Cliente, Mecanico, OrdenTrabajo, RepuestoUsado, Vehiculo
+from servicios.services import agregar_repuesto, crear_orden, finalizar_orden
+
+# código, nombre, precio de venta, stock mínimo, compra inicial
+REPUESTOS = [
+    ("R001", "Aceite de motor 10W-30 (galón)", "28.50", 20, 40),
+    ("R002", "Filtro de aceite", "6.80", 25, 48),
+    ("R003", "Pastillas de freno delanteras", "32.00", 10, 27),
+    ("R004", "Batería 12V 60Ah", "115.00", 4, 15),
+    ("R005", "Bujía de iridio", "9.50", 40, 100),
+    ("R006", "Refrigerante (galón)", "12.90", 15, 50),
+]
+
+PROVEEDORES = [
+    ("1790011223001", "Importadora AutoAndes"),          # barata pero lenta
+    ("0990044556001", "Repuestos Express Guayaquil"),    # cara pero rápida
+    ("1790077889001", "Lubricantes y Partes del Valle"),  # intermedia, pide mínimo alto
+]
+# factor de costo sobre el precio de venta, días de entrega, pedido mínimo
+CONDICIONES = [(Decimal("0.62"), 7, 20), (Decimal("0.72"), 2, 5), (Decimal("0.66"), 4, 30)]
+
+CLIENTES = [
+    ("1712345678", "María Fernanda López", "0991234567"),
+    ("1723456789", "Carlos Mendoza", "0987654321"),
+    ("1798765432001", "Transportes Sierra Norte S.A.", "022345678"),
+    ("0912345678", "Ana Lucía Vera", "0998877665"),
+]
+VEHICULOS = [  # placa, marca, modelo, año, índice del cliente
+    ("PBA-1234", "Chevrolet", "Aveo", 2016, 0),
+    ("PCD-5678", "Kia", "Sportage", 2020, 1),
+    ("PTS-1001", "Hino", "Dutro", 2018, 2),
+    ("PTS-1002", "Hino", "Dutro", 2019, 2),
+    ("GSE-4321", "Toyota", "Hilux", 2021, 3),
+    ("PBX-9876", "Hyundai", "Accent", 2015, 1),
+]
+MECANICOS = [("Luis Guamán", "Motor"), ("Jorge Pillajo", "Frenos y suspensión"), ("Pedro Andrade", "Eléctrico")]
+
+SERVICIOS = [  # descripción, repuestos que suele usar (código, cantidad mínima, máxima), mano de obra
+    ("Cambio de aceite y filtro", [("R001", 1, 2), ("R002", 1, 1)], "15.00"),
+    ("Cambio de pastillas de freno", [("R003", 1, 2)], "35.00"),
+    ("Afinamiento de motor", [("R005", 4, 6), ("R002", 1, 1)], "45.00"),
+    ("Cambio de batería", [("R004", 1, 1)], "10.00"),
+    ("Mantenimiento del sistema de enfriamiento", [("R006", 1, 2)], "25.00"),
+]
+
+
+class Command(BaseCommand):
+    help = "Carga datos de prueba para demostrar el flujo Servicios → Inventario → Facturación → MIS → DSS."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--reset", action="store_true", help="Borra los datos existentes antes de cargar.")
+
+    def handle(self, *args, **opciones):
+        if opciones["reset"]:
+            for modelo in (MovimientoInventario, Factura, RepuestoUsado, OrdenTrabajo, Compra, OfertaProveedor,
+                           Proveedor, Producto, Vehiculo, Cliente, Mecanico):
+                modelo.objects.all().delete()
+        elif Producto.objects.exists():
+            self.stdout.write(self.style.WARNING("Ya hay datos. Usa --reset para recargarlos."))
+            return
+
+        aleatorio = random.Random(2026)
+        ahora = timezone.now()
+        inicio = ahora - timedelta(days=28)
+
+        proveedores = [Proveedor.objects.create(ruc=r, nombre=n) for r, n in PROVEEDORES]
+        clientes = [Cliente.objects.create(identificacion=i, nombre=n, telefono=t) for i, n, t in CLIENTES]
+        vehiculos = [
+            Vehiculo.objects.create(placa=p, marca=m, modelo=mo, anio=a, cliente=clientes[c])
+            for p, m, mo, a, c in VEHICULOS
+        ]
+        mecanicos = [Mecanico.objects.create(nombre=n, especialidad=e) for n, e in MECANICOS]
+
+        repuestos = {}
+        for codigo, nombre, precio, minimo, inicial in REPUESTOS:
+            producto = Producto.objects.create(
+                codigo=codigo, nombre=nombre, precio_venta=Decimal(precio), stock=0, stock_minimo=minimo
+            )
+            ofertas = [
+                OfertaProveedor.objects.create(
+                    proveedor=proveedor,
+                    producto=producto,
+                    costo_unitario=(producto.precio_venta * factor).quantize(Decimal("0.01")),
+                    dias_entrega=dias,
+                    pedido_minimo=pedido_minimo,
+                )
+                for proveedor, (factor, dias, pedido_minimo) in zip(proveedores, CONDICIONES)
+            ]
+            registrar_compra(ofertas[1], inicial, fecha=inicio - timedelta(days=1))
+            repuestos[codigo] = producto
+
+        num_ordenes = 0
+        for dia in range(28):
+            por_dia = 2 + (1 if aleatorio.random() < dia / 27 else 0)  # el trabajo crece durante el mes
+            for _ in range(por_dia):
+                descripcion, usos, mano_obra = aleatorio.choice(SERVICIOS)
+                fecha = inicio + timedelta(days=dia, hours=aleatorio.randint(8, 16))
+                orden = crear_orden(aleatorio.choice(vehiculos), descripcion, aleatorio.choice(mecanicos), fecha=fecha)
+                for codigo, minimo, maximo in usos:
+                    producto = repuestos[codigo]
+                    producto.refresh_from_db()
+                    cantidad = aleatorio.randint(minimo, maximo)
+                    if cantidad <= producto.stock:
+                        agregar_repuesto(orden, producto, cantidad, fecha=fecha + timedelta(hours=1))
+                num_ordenes += 1
+                if dia >= 27 and aleatorio.random() < 0.6:
+                    continue  # algunas órdenes de hoy siguen abiertas
+                finalizar_orden(orden, Decimal(mano_obra), fecha=fecha + timedelta(hours=3))
+                if dia >= 26 and aleatorio.random() < 0.5:
+                    continue  # finalizadas pendientes de facturar
+                factura = facturar(orden, fecha=fecha + timedelta(hours=4))
+                if aleatorio.random() < 0.85:
+                    registrar_pago(factura, aleatorio.choice(["EFECTIVO", "TARJETA", "TRANSFERENCIA"]),
+                                   fecha=fecha + timedelta(hours=4))
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Datos cargados: {len(repuestos)} repuestos, {len(proveedores)} proveedores, {len(clientes)} clientes, "
+                f"{len(vehiculos)} vehículos, {len(mecanicos)} mecánicos y {num_ordenes} órdenes de trabajo."
+            )
+        )

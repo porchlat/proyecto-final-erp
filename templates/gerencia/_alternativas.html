@@ -1,0 +1,18 @@
+<table class="table table-sm bg-white align-middle">
+  <thead><tr><th>Proveedor</th><th class="text-end">Cantidad</th><th class="text-end">Costo total</th><th class="text-end">Días</th><th>Presupuesto</th><th>Plazo</th><th>Riesgo de quiebre</th></tr></thead>
+  <tbody>
+  {% for a in escenario.alternativas %}
+    <tr class="{% if a.recomendada %}table-success{% elif not a.factible %}text-muted{% endif %}">
+      <td>{{ a.proveedor }}{% if a.recomendada %} <span class="badge text-bg-success">Recomendada</span>{% endif %}</td>
+      <td class="text-end">{{ a.cantidad }}</td>
+      <td class="text-end">${{ a.costo_total|floatformat:2 }}</td>
+      <td class="text-end">{{ a.dias_entrega }}</td>
+      <td>{% if a.cumple_presupuesto %}✔{% else %}<span class="text-danger">✘ excede</span>{% endif %}</td>
+      <td>{% if a.cumple_plazo %}✔{% else %}<span class="text-danger">✘ tarda</span>{% endif %}</td>
+      <td>{% if a.riesgo_quiebre %}<span class="text-warning">Sí</span>{% else %}No{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">Este producto no tiene ofertas de proveedores registradas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

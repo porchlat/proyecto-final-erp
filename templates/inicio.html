@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1 class="h3 mb-1">AutoCore ERP</h1>
+<p class="text-muted">Sistema integral de gestión para talleres automotrices · NexaTech Solutions. Los repuestos usados en cada orden de trabajo descuentan inventario, pasan a la factura y alimentan los reportes gerenciales.</p>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ ordenes_abiertas }}</div>órdenes abiertas</div></div></div>
+  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ ordenes_por_facturar }}</div>órdenes por facturar</div></div></div>
+  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ num_productos }}</div>repuestos en catálogo</div></div></div>
+  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ num_movimientos }}</div>movimientos de inventario</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-md-3"><a class="btn btn-primary w-100" href="{% url 'servicios:orden_nueva' %}">Abrir orden de trabajo</a></div>
+  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'inventario:productos' %}">Ver stock de repuestos</a></div>
+  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'gerencia:panel' %}">Panel gerencial</a></div>
+  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'gerencia:decision' %}">Decidir compra de repuestos</a></div>
+</div>
+{% endblock %}

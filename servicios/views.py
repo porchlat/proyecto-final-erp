@@ -1,0 +1,132 @@
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from inventario.services import StockInsuficiente
+
+from .forms import ClienteForm, FinalizarForm, MecanicoForm, OrdenForm, RepuestoForm, VehiculoForm
+from .models import Cliente, Mecanico, OrdenTrabajo, Vehiculo
+from .services import OperacionInvalida, agregar_repuesto, crear_orden, finalizar_orden
+
+
+def ordenes(request):
+    estado = request.GET.get("estado", "")
+    lista = OrdenTrabajo.objects.select_related("vehiculo__cliente", "mecanico")
+    if estado:
+        lista = lista.filter(estado=estado)
+    return render(
+        request,
+        "servicios/ordenes.html",
+        {"ordenes": lista[:100], "estado": estado, "estados": OrdenTrabajo.ESTADOS},
+    )
+
+
+def orden_nueva(request):
+    form = OrdenForm(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                orden = crear_orden(d["vehiculo"], d["descripcion"], d["mecanico"])
+            except OperacionInvalida as error:
+                messages.error(request, str(error))
+            else:
+                messages.success(request, f"OT {orden.pk} abierta para {orden.vehiculo.placa}.")
+                return redirect("servicios:orden_detalle", pk=orden.pk)
+        else:
+            messages.error(request, "Revisa los campos marcados.")
+    return render(request, "form.html", {"form": form, "titulo": "Abrir orden de trabajo"})
+
+
+def orden_detalle(request, pk):
+    orden = get_object_or_404(OrdenTrabajo.objects.select_related("vehiculo__cliente", "mecanico"), pk=pk)
+    repuestos = list(orden.repuestos.select_related("producto"))
+    movimientos = [m for r in repuestos for m in r.movimientos.all()]
+    contexto = {
+        "orden": orden,
+        "repuestos": repuestos,
+        "movimientos": movimientos,
+        "repuesto_form": RepuestoForm(),
+        "finalizar_form": FinalizarForm(initial={"mano_obra": orden.mano_obra or None}),
+        "factura": getattr(orden, "factura", None) if orden.estado == OrdenTrabajo.FACTURADA else None,
+    }
+    return render(request, "servicios/orden_detalle.html", contexto)
+
+
+@require_POST
+def orden_agregar_repuesto(request, pk):
+    orden = get_object_or_404(OrdenTrabajo, pk=pk)
+    form = RepuestoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Elige un repuesto y una cantidad mayor que cero.")
+        return redirect("servicios:orden_detalle", pk=pk)
+    producto, cantidad = form.cleaned_data["producto"], form.cleaned_data["cantidad"]
+    try:
+        uso = agregar_repuesto(orden, producto, cantidad)
+    except (StockInsuficiente, OperacionInvalida) as error:
+        messages.error(request, f"Repuesto no agregado. {error}")
+    else:
+        producto.refresh_from_db()
+        messages.success(
+            request,
+            f"Se agregaron {uso.cantidad} × {producto.nombre} (${uso.subtotal}) a la OT {orden.pk}. "
+            f"Inventario actualizado: quedan {producto.stock}.",
+        )
+    return redirect("servicios:orden_detalle", pk=pk)
+
+
+@require_POST
+def orden_finalizar(request, pk):
+    orden = get_object_or_404(OrdenTrabajo, pk=pk)
+    form = FinalizarForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Ingresa un valor de mano de obra válido.")
+        return redirect("servicios:orden_detalle", pk=pk)
+    try:
+        finalizar_orden(orden, form.cleaned_data["mano_obra"])
+    except OperacionInvalida as error:
+        messages.error(request, f"No se pudo finalizar. {error}")
+    else:
+        messages.success(request, f"OT {orden.pk} finalizada. Ya se puede facturar.")
+    return redirect("servicios:orden_detalle", pk=pk)
+
+
+def _listado(request, modelo, plantilla, titulo, url_nuevo):
+    return render(
+        request, plantilla, {"objetos": modelo.objects.all(), "titulo": titulo, "url_nuevo": url_nuevo}
+    )
+
+
+def clientes(request):
+    return _listado(request, Cliente, "servicios/clientes.html", "Clientes", "servicios:cliente_nuevo")
+
+
+def vehiculos(request):
+    return render(request, "servicios/vehiculos.html", {"objetos": Vehiculo.objects.select_related("cliente")})
+
+
+def mecanicos(request):
+    return _listado(request, Mecanico, "servicios/mecanicos.html", "Mecánicos", "servicios:mecanico_nuevo")
+
+
+def _crear(request, form_class, titulo, destino, mensaje):
+    form = form_class(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            objeto = form.save()
+            messages.success(request, mensaje.format(objeto))
+            return redirect(destino)
+        messages.error(request, "Revisa los campos marcados.")
+    return render(request, "form.html", {"form": form, "titulo": titulo})
+
+
+def cliente_nuevo(request):
+    return _crear(request, ClienteForm, "Nuevo cliente", "servicios:clientes", "Cliente {} registrado.")
+
+
+def vehiculo_nuevo(request):
+    return _crear(request, VehiculoForm, "Nuevo vehículo", "servicios:vehiculos", "Vehículo {} registrado.")
+
+
+def mecanico_nuevo(request):
+    return _crear(request, MecanicoForm, "Nuevo mecánico", "servicios:mecanicos", "Mecánico {} registrado.")

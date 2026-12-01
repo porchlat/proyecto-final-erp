@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load humanize_es %}
+{% block titulo %}Panel gerencial{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Panel gerencial (MIS)</h1>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Indicador 1 · Ingresos facturados por semana</h2>
+      <p class="small text-muted mb-1"><strong>Fórmula:</strong> suma del total (con IVA) de las facturas emitidas cada semana. <strong>Período:</strong> últimas 4 semanas.</p>
+      <p class="small text-muted"><strong>Pregunta de gestión:</strong> ¿los ingresos suben o bajan semana a semana?</p>
+      {% for s in ingresos.semanas %}
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small"><span>{{ s.inicio|date:"d/m" }} – {{ s.fin|date:"d/m" }} ({{ s.num_facturas }} facturas)</span><strong>${{ s.total|floatformat:2 }}</strong></div>
+          <div class="progress" style="height: 10px"><div class="progress-bar" style="width: {{ s.porcentaje_barra }}%"></div></div>
+        </div>
+      {% endfor %}
+      {% if ingresos.variacion is not None %}
+        <p class="mt-3 mb-0">Última semana frente a la anterior:
+          <strong class="{% if ingresos.variacion >= 0 %}text-success{% else %}text-danger{% endif %}">{{ ingresos.variacion|signo }}%</strong></p>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Indicador 2 · Repuestos bajo stock mínimo</h2>
+      <p class="small text-muted mb-1"><strong>Fórmula:</strong> repuestos con stock &lt; mínimo ÷ total de repuestos × 100. <strong>Período:</strong> al momento de la consulta.</p>
+      <p class="small text-muted"><strong>Pregunta de gestión:</strong> ¿qué tan expuesto está el taller a detener reparaciones por falta de repuestos?</p>
+      <div class="display-5 {% if stock.porcentaje > 0 %}text-danger{% else %}text-success{% endif %}">{{ stock.porcentaje|floatformat:1 }}%</div>
+      <p>{{ stock.bajo|length }} de {{ stock.total }} repuestos.</p>
+      <ul class="small">
+        {% for p in stock.bajo %}<li>{{ p.nombre }}: {{ p.stock }} (mín. {{ p.stock_minimo }})</li>{% endfor %}
+      </ul>
+      {% if stock.bajo %}<a class="btn btn-sm btn-outline-primary" href="{% url 'gerencia:decision' %}">Decidir compra de repuestos</a>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

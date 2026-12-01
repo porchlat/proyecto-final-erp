@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Órdenes de trabajo{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 m-0">Órdenes de trabajo</h1>
+  <a class="btn btn-primary" href="{% url 'servicios:orden_nueva' %}">Abrir orden</a>
+</div>
+<div class="btn-group mb-3">
+  <a class="btn btn-sm {% if not estado %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?">Todas</a>
+  {% for valor, nombre in estados %}
+    <a class="btn btn-sm {% if estado == valor %}btn-secondary{% else %}btn-outline-secondary{% endif %}" href="?estado={{ valor }}">{{ nombre }}</a>
+  {% endfor %}
+</div>
+<table class="table table-striped bg-white">
+  <thead><tr><th>OT</th><th>Ingreso</th><th>Vehículo</th><th>Cliente</th><th>Mecánico</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for o in ordenes %}
+    <tr>
+      <td><a href="{% url 'servicios:orden_detalle' o.pk %}">{{ o.pk }}</a></td>
+      <td>{{ o.fecha_ingreso|date:"d/m/Y H:i" }}</td>
+      <td>{{ o.vehiculo }}</td>
+      <td>{{ o.vehiculo.cliente }}</td>
+      <td>{{ o.mecanico.nombre|default:"Sin asignar" }}</td>
+      <td>{% include "servicios/_estado.html" %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">No hay órdenes. Carguen los datos de prueba con <code>python manage.py cargar_datos</code>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

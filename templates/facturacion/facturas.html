@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Facturas{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Facturas</h1>
+<table class="table table-striped bg-white">
+  <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>OT</th><th class="text-end">Total</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for f in facturas %}
+    <tr>
+      <td><a href="{% url 'facturacion:factura_detalle' f.pk %}">{{ f.numero }}</a></td>
+      <td>{{ f.fecha|date:"d/m/Y" }}</td>
+      <td>{{ f.orden.vehiculo.cliente }}</td>
+      <td><a href="{% url 'servicios:orden_detalle' f.orden_id %}">{{ f.orden_id }}</a></td>
+      <td class="text-end">${{ f.total }}</td>
+      <td>{% if f.estado == "PAGADA" %}<span class="badge text-bg-success">Pagada</span>{% else %}<span class="badge text-bg-warning">Pendiente</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">Sin facturas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
