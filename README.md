@@ -52,44 +52,94 @@ El sistema permite que, al registrar un repuesto utilizado en una orden de traba
 ---
 ## 1. Alcance
 
-**Empresa.** Taller automotriz que da mantenimiento y reparación a vehículos particulares y de flotas. Compra repuestos a importadores y distribuidores, los instala en las reparaciones y cobra repuestos más mano de obra.
+### 1.1 Contexto empresarial
 
-**Módulos que se entregan funcionando**
+AutoCore ERP está orientado a talleres automotrices dedicados al mantenimiento y reparación de vehículos particulares y de flotas. Estos talleres realizan actividades relacionadas con la atención de clientes, reparación de vehículos, gestión de repuestos, compras a proveedores y facturación de servicios.
 
-| Módulo | Área | Operaciones |
+El sistema busca integrar estas actividades para facilitar el intercambio de información entre las diferentes áreas del taller, evitando la duplicación de registros y mejorando el control de las operaciones.
+
+### 1.2 Módulos del sistema
+
+| Módulo | Área responsable | Funcionalidades |
 | --- | --- | --- |
-| Gestión de servicios | Operativa | Registrar clientes, vehículos y mecánicos; abrir órdenes de trabajo; registrar repuestos usados; finalizar la reparación con su mano de obra |
-| Inventario y compras | Bodega / Compras | Catálogo de repuestos con stock y stock mínimo; movimientos de inventario; compras a proveedores |
-| Gestión financiera | Financiera | Facturar la orden finalizada con IVA 15 %; registrar el pago |
-| Reportes gerenciales (MIS) | Gerencia | Dos indicadores calculados con las transacciones del ERP |
-| Apoyo a decisiones (DSS) | Gerencia / Compras | Comparar proveedores para reabastecer un repuesto y generar la compra recomendada |
+| Gestión de servicios | Recepción y taller | Registro de clientes, vehículos y mecánicos. Creación y finalización de órdenes de trabajo y registro de repuestos utilizados. |
+| Inventario y compras | Bodega y compras | Control de repuestos, existencias, stock mínimo, movimientos de inventario y compras a proveedores. |
+| Gestión financiera | Caja y finanzas | Generación de facturas con IVA del 15 % y registro de pagos. |
+| Reportes gerenciales (MIS) | Gerencia | Consulta de indicadores de facturación e inventario para conocer el estado del negocio. |
+| Apoyo a decisiones (DSS) | Gerencia y compras | Comparación de proveedores y recomendación de compras según las necesidades del taller. |
 
-*Fuera del alcance del prototipo (propuestos en la definición del grupo):* administración de empleados, roles y permisos de acceso.
+**Funcionalidades pendientes de implementación:** registro y autenticación de usuarios, administración de empleados, roles y permisos de acceso. El alcance definitivo de estas funcionalidades se actualizará conforme avance el desarrollo.
 
-**Flujo integrado (TPS).** Al registrar un repuesto en una orden de trabajo (*Servicios*):
+### 1.3 Sistema de procesamiento de transacciones (TPS)
 
-1. se valida que la orden esté abierta, que la cantidad sea mayor que cero y que haya stock;
-2. se descuenta el stock del repuesto y se crea un `MovimientoInventario` de salida enlazado a ese uso (*Inventario*);
-3. el costo se suma a la orden y, al facturar, pasa a la factura con su IVA (*Financiero*).
+El TPS permite registrar las operaciones diarias del taller y compartir la información generada entre los diferentes módulos del ERP.
 
-**Datos compartidos entre módulos:** `Producto` (repuesto: stock, precio, mínimo), `OrdenTrabajo`, `RepuestoUsado`, `MovimientoInventario` y `Factura`.
+Cuando se registra un repuesto utilizado en una orden de trabajo, se realiza el siguiente proceso:
 
-**Indicadores (MIS)**
+1. Se verifica que la orden de trabajo esté abierta.
+2. Se valida que la cantidad solicitada sea mayor que cero y que exista suficiente stock.
+3. Se registra el repuesto utilizado y se descuenta automáticamente la cantidad correspondiente del inventario.
+4. Se genera un movimiento de inventario de salida asociado al repuesto utilizado en la orden de trabajo.
+5. El valor del repuesto se incorpora al subtotal de la orden.
+6. Una vez finalizada la reparación, se genera la factura correspondiente, incluyendo los repuestos, la mano de obra y el IVA.
+
+De esta manera, una misma operación genera información que puede ser utilizada por las áreas de servicios, inventario y finanzas.
+
+**Datos compartidos entre módulos:**
+
+- `Producto`: información del repuesto, precio, stock y stock mínimo.
+- `OrdenTrabajo`: información de la reparación del vehículo.
+- `RepuestoUsado`: cantidad y valor de los repuestos utilizados.
+- `MovimientoInventario`: registro de entradas y salidas de repuestos.
+- `Factura`: valores correspondientes al servicio realizado.
+
+### 1.4 Sistema de información gerencial (MIS)
+
+El MIS utiliza la información registrada en las operaciones del ERP para generar indicadores que permitan al gerente conocer el estado del taller.
 
 | Indicador | Fórmula | Período | Pregunta de gestión |
 | --- | --- | --- | --- |
-| Ingresos facturados por semana | Σ `Factura.total` de cada semana; variación % = (semana actual − anterior) ÷ anterior × 100 | Últimas 4 semanas | ¿Los ingresos del taller suben o bajan semana a semana? |
-| % de repuestos bajo stock mínimo | Repuestos con `stock < stock_minimo` ÷ total de repuestos × 100 | Al momento de la consulta | ¿Qué tan expuesto está el taller a detener reparaciones por falta de repuestos? |
+| Ingresos facturados por semana | Suma del valor total de las facturas de cada semana. | Últimas 4 semanas | ¿La facturación del taller aumenta o disminuye semanalmente? |
+| Variación porcentual de facturación | ((Facturación actual - Facturación anterior) / Facturación anterior) × 100 | Comparación semanal | ¿En qué porcentaje ha cambiado la facturación? |
+| Porcentaje de repuestos bajo stock mínimo | (Cantidad de repuestos bajo stock mínimo / Total de repuestos) × 100 | Al momento de la consulta | ¿Existe riesgo de detener reparaciones por falta de repuestos? |
 
-**Decisión que se demuestra (DSS).** *¿A qué proveedor conviene comprar para reabastecer un repuesto?*
+Estos indicadores permiten identificar cambios en la facturación y posibles problemas de disponibilidad de repuestos sin necesidad de revisar individualmente cada transacción.
 
-- **Alternativas:** las ofertas registradas de cada proveedor (costo unitario, días de entrega, pedido mínimo).
-- **Datos del ERP:** consumo semanal = unidades usadas en órdenes de trabajo en las últimas 4 semanas ÷ 4; stock actual y stock mínimo.
-- **Restricciones:** presupuesto disponible y plazo máximo de entrega.
-- **Cantidad a pedir:** ⌈consumo × semanas a cubrir⌉ + stock mínimo − stock actual (respetando el pedido mínimo del proveedor).
-- **Regla:** entre las alternativas que cumplen las restricciones, la de menor costo total; si empatan, la que llega antes.
-- **Supuesto que se varía:** el consumo (por defecto +20 %). La pantalla compara el escenario base con el modificado e indica si la recomendación cambia.
+### 1.5 Sistema de apoyo a decisiones (DSS)
 
+El DSS tiene como objetivo apoyar al gerente o al encargado de compras en la selección de proveedores para reabastecer los repuestos del taller.
+
+**Pregunta de decisión:** ¿A qué proveedor conviene comprar para reabastecer un determinado repuesto?
+
+Para generar una recomendación, el sistema considera los siguientes elementos:
+
+| Elemento | Descripción |
+| --- | --- |
+| Alternativas | Ofertas disponibles de los diferentes proveedores. |
+| Datos del ERP | Consumo de repuestos durante las últimas cuatro semanas, stock actual y stock mínimo. |
+| Condiciones del proveedor | Costo unitario, tiempo de entrega y cantidad mínima de compra. |
+| Restricciones | Presupuesto disponible y plazo máximo de entrega. |
+| Variable de análisis | Variación porcentual del consumo de repuestos. |
+
+**Cálculo del consumo semanal:**
+
+Consumo semanal = Unidades utilizadas durante las últimas 4 semanas / 4
+
+**Cálculo de la cantidad necesaria:**
+
+Cantidad necesaria = Consumo estimado durante las semanas a cubrir (redondeado hacia arriba) + Stock mínimo - Stock actual.
+
+Si el resultado es negativo, la cantidad necesaria será cero. Cuando se requiera una compra, se deberá respetar la cantidad mínima establecida por cada proveedor.
+
+**Regla de decisión:**
+
+El sistema selecciona al proveedor con el menor costo total entre aquellos que cumplen las restricciones de presupuesto y plazo de entrega. Si dos proveedores presentan el mismo costo, se recomienda aquel que tenga el menor tiempo de entrega.
+
+Además, el DSS permite comparar un escenario base con otro en el que se modifica el consumo de repuestos (por defecto, un incremento del 20 %), para determinar si este cambio afecta la recomendación de compra.
+
+Si existe una alternativa válida y se requieren repuestos, el usuario puede generar la compra recomendada, actualizando el inventario y registrando el movimiento de entrada correspondiente.
+
+---
 ## 2. Análisis del sistema de información
 
 *(Equipo: revisen y ajusten este borrador.)*
