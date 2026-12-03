@@ -528,37 +528,237 @@ El modelo de datos se actualizará conforme se incorporen las funcionalidades de
 
 ## 5. Instrucciones de ejecución
 
-Requisitos: Python 3.10 o superior y una base MongoDB. Lo más simple es un clúster gratuito (M0) de [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register), compartido por todo el equipo.
+### 5.1 Requisitos previos
 
-1. **Clonar e instalar**
-   ```bash
-   git clone https://github.com/porchlat/proyecto-final-erp.git
-   cd proyecto-final-erp
-   python -m venv .venv
-   # Windows: .venv\Scripts\activate    ·    macOS/Linux: source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-2. **Configurar MongoDB.** Copien `.env.example` como `.env` y peguen su cadena de conexión de Atlas en `MONGODB_URI`. En Atlas, en *Network Access*, permitan su IP (o `0.0.0.0/0` durante el proyecto).
-3. **Crear las colecciones y cargar los datos de prueba**
-   ```bash
-   python manage.py migrate
-   python manage.py cargar_datos          # usa --reset para empezar de cero
-   ```
-4. **Levantar el servidor:** `python manage.py runserver` y abrir http://127.0.0.1:8000
-5. **Pruebas automáticas:** `python manage.py test`
+Para instalar y ejecutar AutoCore ERP se necesitan las siguientes herramientas:
 
-*Sin conexión a MongoDB (solo para probar rápido):* definan `DB_ENGINE=sqlite` y usen `python manage.py migrate --run-syncdb`. Ese modo **no** cuenta para el criterio de persistencia de la rúbrica.
+| Herramienta | Finalidad |
+| --- | --- |
+| Python 3.10 o superior | Ejecutar el sistema. |
+| pip | Instalar las dependencias del proyecto. |
+| Git | Descargar y actualizar el repositorio. |
+| MongoDB Atlas | Almacenar la información del ERP. |
+| Visual Studio Code | Editar el código y ejecutar el proyecto. |
+| Navegador web | Acceder a la interfaz del sistema. |
 
-**Estructura**
+Visual Studio Code es el editor utilizado durante el desarrollo, aunque no es obligatorio para ejecutar el sistema.
 
+### 5.2 Descargar el proyecto
+
+Abrir una terminal y ejecutar:
+
+```bash
+git clone https://github.com/porchlat/proyecto-final-erp.git
+cd proyecto-final-erp
 ```
-erp/          configuración (settings, urls)
-servicios/    clientes, vehículos, mecánicos, órdenes de trabajo y la transacción TPS (services.py)
-inventario/   repuestos, movimientos, proveedores y compras + comando cargar_datos
-facturacion/  facturas con IVA y pagos
-gerencia/     panel MIS (indicadores.py) y DSS (dss.py)
-templates/    pantallas con un menú común
+
+Debido a que el repositorio es privado, es necesario contar con permisos de acceso y autenticar la cuenta de GitHub.
+
+Para abrir el proyecto en Visual Studio Code:
+
+```bash
+code .
 ```
+
+### 5.3 Crear el entorno virtual
+
+El entorno virtual permite instalar las dependencias del ERP de manera independiente, evitando conflictos con otros proyectos de Python.
+
+```bash
+python -m venv .venv
+```
+
+Activar el entorno según el sistema operativo y la terminal utilizada.
+
+**Windows (CMD):**
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS y Linux:**
+
+```bash
+source .venv/bin/activate
+```
+
+Si PowerShell bloquea la ejecución de scripts, se puede utilizar CMD como alternativa.
+
+### 5.4 Instalación de dependencias
+
+Con el entorno virtual activado, ejecutar:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Las principales dependencias utilizadas por el proyecto son:
+
+| Dependencia | Finalidad |
+| --- | --- |
+| Django | Desarrollo y funcionamiento de la aplicación web. |
+| Django MongoDB Backend | Integración de Django con MongoDB. |
+| PyMongo | Comunicación con la base de datos MongoDB. |
+| Python-dotenv | Lectura de las variables de entorno. |
+
+Para verificar la configuración del proyecto:
+
+```bash
+python manage.py check
+```
+
+### 5.5 Configuración de MongoDB
+
+MongoDB es la base de datos principal de AutoCore ERP.
+
+Para establecer la conexión:
+
+1. Crear o disponer de un clúster en MongoDB Atlas.
+2. Configurar un usuario con los permisos necesarios sobre la base de datos.
+3. Autorizar la dirección IP del equipo desde Network Access.
+4. Crear una copia del archivo `.env.example` con el nombre `.env`.
+5. Configurar la cadena de conexión en la variable `MONGODB_URI`.
+6. Configurar el nombre de la base de datos mediante `MONGODB_DB`, si corresponde.
+
+El archivo `.env` contiene información de configuración y credenciales que no deben compartirse públicamente ni subirse al repositorio.
+
+Una vez configurada la conexión, ejecutar:
+
+```bash
+python manage.py migrate
+```
+
+### 5.6 Ejecución local mediante SQLite
+
+El proyecto también permite utilizar SQLite como alternativa para realizar pruebas locales sin necesidad de establecer una conexión con MongoDB.
+
+**Windows (CMD):**
+
+```cmd
+set DB_ENGINE=sqlite
+python manage.py migrate --run-syncdb
+```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:DB_ENGINE="sqlite"
+python manage.py migrate --run-syncdb
+```
+
+**macOS y Linux:**
+
+```bash
+export DB_ENGINE=sqlite
+python manage.py migrate --run-syncdb
+```
+
+Esta configuración permite realizar pruebas de manera independiente, sin modificar la información almacenada en MongoDB.
+
+SQLite se utiliza únicamente como alternativa de desarrollo y pruebas. MongoDB continúa siendo la base de datos principal del proyecto y la utilizada para cumplir el requisito de persistencia.
+
+### 5.7 Carga de datos de prueba
+
+Para generar los registros de ejemplo del sistema:
+
+```bash
+python manage.py cargar_datos
+```
+
+Este comando permite cargar clientes, vehículos, mecánicos, repuestos, proveedores, órdenes de trabajo y otros registros necesarios para demostrar el funcionamiento de los módulos.
+
+También existe la opción:
+
+```bash
+python manage.py cargar_datos --reset
+```
+
+Esta opción debe utilizarse únicamente cuando se desea reiniciar los datos de prueba y se ha comprobado que no se eliminará información necesaria para otros integrantes del equipo.
+
+### 5.8 Ejecución del sistema
+
+Para iniciar el servidor de desarrollo:
+
+```bash
+python manage.py runserver
+```
+
+Una vez iniciado, acceder desde el navegador a:
+
+[http://127.0.0.1:8000/](http://127.0.0.1:8000/)
+
+Para detener el servidor, utilizar `Ctrl + C` en la terminal.
+
+### 5.9 Pruebas automáticas
+
+El proyecto incluye pruebas automáticas para verificar las principales reglas de negocio y la integración entre los módulos.
+
+Para ejecutarlas:
+
+```bash
+python manage.py test
+```
+
+### 5.10 Estructura del proyecto
+
+```text
+proyecto-final-erp/
+├── docs/
+├── erp/
+├── servicios/
+├── inventario/
+├── facturacion/
+├── gerencia/
+├── templates/
+├── static/
+├── .env.example
+├── .gitignore
+├── iniciar.bat
+├── manage.py
+├── requirements.txt
+└── README.md
+```
+
+| Directorio o archivo | Descripción |
+| --- | --- |
+| docs/ | Diagramas y recursos gráficos del proyecto. |
+| erp/ | Configuración general del sistema y rutas principales. |
+| servicios/ | Clientes, vehículos, mecánicos y órdenes de trabajo. |
+| inventario/ | Repuestos, proveedores, compras y movimientos de inventario. |
+| facturacion/ | Generación de facturas y registro de pagos. |
+| gerencia/ | Indicadores MIS y sistema de apoyo a decisiones DSS. |
+| templates/ | Plantillas HTML de la interfaz del sistema. |
+| static/ | Recursos estáticos y estilos de la aplicación. |
+| .env.example | Ejemplo de configuración de las variables de entorno. |
+| .gitignore | Archivos y directorios excluidos del control de versiones. |
+| iniciar.bat | Archivo de inicio para Windows. |
+| manage.py | Administración y ejecución del proyecto Django. |
+| requirements.txt | Dependencias necesarias para ejecutar el sistema. |
+| README.md | Documentación general del proyecto. |
+
+### 5.11 Actualización del repositorio
+
+Para obtener los cambios realizados por los demás integrantes del equipo, desde la carpeta del proyecto se puede ejecutar:
+
+```bash
+git pull
+```
+
+Antes de actualizar el repositorio, se recomienda comprobar si existen modificaciones locales pendientes mediante:
+
+```bash
+git status
+```
+
+De esta manera, los integrantes pueden mantener sus copias locales actualizadas durante el desarrollo del ERP.
+
+---
 
 ## 6. Datos de prueba, caso válido y excepción
 
