@@ -310,22 +310,48 @@ Las actividades físicas, como la reparación, la recepción de mercadería y la
 
 ## 4. Modelo de datos
 
-Cada documento de MongoDB usa un `ObjectId` como identificador (`id`). Las referencias (`orden_id`, `producto_id`, `repuesto_usado_id`, …) son las que comparten los datos entre módulos.
+### 4.1 Descripción del modelo
+
+AutoCore ERP utiliza MongoDB como base de datos principal para almacenar la información generada por las diferentes áreas del taller automotriz.
+
+El modelo de datos está compuesto por 11 entidades que representan los clientes, vehículos, órdenes de trabajo, repuestos, movimientos de inventario, proveedores, compras y facturas.
+
+Cada documento utiliza un identificador único de tipo `ObjectId`. Las relaciones entre entidades permiten compartir información entre los módulos sin necesidad de duplicar registros.
+
+### 4.2 Entidades del sistema
+
+| Entidad | Módulo | Descripción |
+| --- | --- | --- |
+| Cliente | Servicios | Almacena los datos de los clientes del taller. |
+| Vehiculo | Servicios | Registra los vehículos asociados a cada cliente. |
+| Mecanico | Servicios | Almacena la información de los mecánicos y sus especialidades. |
+| OrdenTrabajo | Servicios | Registra las reparaciones solicitadas y su estado. |
+| RepuestoUsado | Servicios | Registra los repuestos utilizados en cada orden de trabajo. |
+| Producto | Inventario | Almacena los repuestos, precios y cantidades disponibles. |
+| MovimientoInventario | Inventario | Registra las entradas y salidas de repuestos. |
+| Proveedor | Compras | Almacena la información de los proveedores. |
+| OfertaProveedor | Compras | Registra los precios y condiciones de compra de cada proveedor. |
+| Compra | Compras | Almacena las compras de repuestos recibidas por el taller. |
+| Factura | Finanzas | Registra los valores de facturación y la información del pago. |
+
+### 4.3 Diagrama entidad-relación
+
+El siguiente diagrama representa las entidades, sus atributos y las relaciones existentes en los modelos de Django.
 
 ```mermaid
 erDiagram
     CLIENTE ||--o{ VEHICULO : posee
     VEHICULO ||--o{ ORDEN_TRABAJO : ingresa
-    MECANICO ||--o{ ORDEN_TRABAJO : atiende
+    MECANICO |o--o{ ORDEN_TRABAJO : atiende
     ORDEN_TRABAJO ||--o{ REPUESTO_USADO : incluye
-    PRODUCTO ||--o{ REPUESTO_USADO : "se instala en"
-    REPUESTO_USADO ||--o{ MOVIMIENTO_INVENTARIO : origina
-    COMPRA ||--o{ MOVIMIENTO_INVENTARIO : origina
+    PRODUCTO ||--o{ REPUESTO_USADO : corresponde
+    REPUESTO_USADO |o--o{ MOVIMIENTO_INVENTARIO : origina
+    COMPRA |o--o{ MOVIMIENTO_INVENTARIO : origina
     PRODUCTO ||--o{ MOVIMIENTO_INVENTARIO : registra
-    ORDEN_TRABAJO ||--o| FACTURA : "se cobra con"
+    ORDEN_TRABAJO ||--o| FACTURA : genera
     PROVEEDOR ||--o{ OFERTA_PROVEEDOR : ofrece
-    PRODUCTO ||--o{ OFERTA_PROVEEDOR : "se cotiza en"
-    OFERTA_PROVEEDOR ||--o{ COMPRA : "se compra con"
+    PRODUCTO ||--o{ OFERTA_PROVEEDOR : cotiza
+    OFERTA_PROVEEDOR ||--o{ COMPRA : permite
 
     CLIENTE {
         ObjectId id PK
@@ -333,6 +359,7 @@ erDiagram
         string nombre
         string telefono
     }
+
     VEHICULO {
         ObjectId id PK
         string placa UK
@@ -341,22 +368,25 @@ erDiagram
         int anio
         ObjectId cliente_id FK
     }
+
     MECANICO {
         ObjectId id PK
         string nombre
         string especialidad
         bool activo
     }
+
     ORDEN_TRABAJO {
         ObjectId id PK
         ObjectId vehiculo_id FK
-        ObjectId mecanico_id FK
+        ObjectId mecanico_id FK "Opcional"
         string descripcion
         string estado "ABIERTA, FINALIZADA o FACTURADA"
         decimal mano_obra
         datetime fecha_ingreso
         datetime fecha_cierre
     }
+
     REPUESTO_USADO {
         ObjectId id PK
         ObjectId orden_id FK
@@ -366,6 +396,7 @@ erDiagram
         decimal subtotal
         datetime fecha
     }
+
     PRODUCTO {
         ObjectId id PK
         string codigo UK
@@ -374,6 +405,7 @@ erDiagram
         int stock
         int stock_minimo
     }
+
     MOVIMIENTO_INVENTARIO {
         ObjectId id PK
         ObjectId producto_id FK
@@ -381,24 +413,16 @@ erDiagram
         int cantidad
         int stock_resultante
         datetime fecha
-        ObjectId repuesto_usado_id FK "nulo si es compra"
-        ObjectId compra_id FK "nulo si es uso en OT"
+        ObjectId repuesto_usado_id FK "Opcional"
+        ObjectId compra_id FK "Opcional"
     }
-    FACTURA {
-        ObjectId id PK
-        string numero UK
-        ObjectId orden_id FK
-        decimal subtotal
-        decimal iva
-        decimal total
-        string estado "PENDIENTE o PAGADA"
-        string metodo_pago
-    }
+
     PROVEEDOR {
         ObjectId id PK
         string ruc UK
         string nombre
     }
+
     OFERTA_PROVEEDOR {
         ObjectId id PK
         ObjectId proveedor_id FK
@@ -407,6 +431,7 @@ erDiagram
         int dias_entrega
         int pedido_minimo
     }
+
     COMPRA {
         ObjectId id PK
         ObjectId oferta_id FK
@@ -414,15 +439,92 @@ erDiagram
         decimal costo_total
         datetime fecha
     }
+
+    FACTURA {
+        ObjectId id PK
+        string numero UK
+        ObjectId orden_id FK,UK
+        datetime fecha
+        decimal repuestos
+        decimal mano_obra
+        decimal subtotal
+        decimal iva
+        decimal total
+        string estado "PENDIENTE o PAGADA"
+        string metodo_pago
+        datetime fecha_pago
+    }
 ```
 
-**Reglas y trazabilidad** (`servicios/services.py`, `inventario/services.py`, `facturacion/services.py`):
+**Identificadores utilizados:**
 
-- Solo una orden **abierta** admite repuestos; la cantidad debe ser mayor que cero y no mayor al stock.
-- El descuento de stock es una sola operación condicional (`stock >= cantidad`), así dos órdenes simultáneas no dejan el stock en negativo; si falla, el registro del repuesto se elimina y no queda nada a medias.
-- Cada cambio de stock crea un `MovimientoInventario` con la OT o compra que lo originó y el stock resultante.
-- Para finalizar una orden debe tener mecánico asignado; solo una orden finalizada se factura, y una sola vez.
-- Una compra respeta el pedido mínimo del proveedor.
+- `PK`: identificador principal de cada entidad.
+- `FK`: referencia hacia otra entidad.
+- `UK`: atributo cuyo valor debe ser único.
+
+### 4.4 Relaciones entre entidades
+
+| Entidades relacionadas | Cardinalidad | Descripción |
+| --- | --- | --- |
+| Cliente - Vehiculo | 1:N | Un cliente puede tener varios vehículos. |
+| Vehiculo - OrdenTrabajo | 1:N | Un vehículo puede tener varias órdenes de trabajo. |
+| Mecanico - OrdenTrabajo | 1:N | Un mecánico puede atender varias órdenes. Una orden puede crearse sin mecánico asignado. |
+| OrdenTrabajo - RepuestoUsado | 1:N | Una orden puede incluir varios repuestos o no requerir ninguno. |
+| Producto - RepuestoUsado | 1:N | Un producto puede utilizarse en diferentes reparaciones. |
+| RepuestoUsado - MovimientoInventario | 1:N | Permite identificar los movimientos originados por el uso de repuestos. |
+| Compra - MovimientoInventario | 1:N | Permite identificar los movimientos originados por una compra. |
+| Producto - MovimientoInventario | 1:N | Un producto puede tener varios movimientos de entrada y salida. |
+| OrdenTrabajo - Factura | 1:1 | Una orden puede generar como máximo una factura. |
+| Proveedor - OfertaProveedor | 1:N | Un proveedor puede registrar varias ofertas. |
+| Producto - OfertaProveedor | 1:N | Un producto puede tener diferentes ofertas de proveedores. |
+| OfertaProveedor - Compra | 1:N | Una oferta puede utilizarse en varias compras. |
+
+Las referencias a `RepuestoUsado` y `Compra` dentro de `MovimientoInventario` son opcionales, debido a que el origen del movimiento depende del tipo de operación realizada.
+
+### 4.5 Reglas de negocio e integridad de los datos
+
+Para mantener la coherencia de la información entre los módulos se establecen las siguientes reglas:
+
+- La identificación del cliente, placa del vehículo, código del producto, RUC del proveedor y número de factura deben ser únicos.
+- Solo las órdenes de trabajo abiertas permiten registrar repuestos utilizados.
+- La cantidad de repuestos utilizados debe ser mayor que cero.
+- La cantidad solicitada no puede superar el stock disponible.
+- El descuento de stock se realiza mediante una actualización condicional para evitar existencias negativas.
+- Si la operación de descuento falla, el sistema intenta eliminar el registro del repuesto utilizado.
+- Para finalizar una orden de trabajo debe existir un mecánico asignado.
+- El valor de la mano de obra no puede ser negativo.
+- Solo las órdenes finalizadas pueden generar una factura.
+- Una orden de trabajo no puede tener más de una factura.
+- Las compras deben respetar la cantidad mínima establecida por el proveedor.
+- El registro de pagos debe utilizar un método de pago válido y evitar pagos duplicados.
+
+### 4.6 Trazabilidad e integración de la información
+
+El modelo de datos permite relacionar las operaciones realizadas en los diferentes módulos del ERP.
+
+Cuando se utiliza un repuesto en una reparación, el registro de `RepuestoUsado` relaciona el producto con la orden de trabajo. A partir de esta operación se genera un `MovimientoInventario` de salida y se actualiza la cantidad disponible.
+
+Los valores de los repuestos utilizados y la mano de obra permiten calcular la factura correspondiente a la orden de trabajo.
+
+Por otra parte, las compras realizadas a los proveedores generan movimientos de entrada que incrementan las existencias del inventario.
+
+La información almacenada también es utilizada por los sistemas MIS y DSS para generar indicadores gerenciales y evaluar alternativas de reabastecimiento.
+
+### 4.7 Implementación del modelo
+
+Los modelos de datos se encuentran definidos en los siguientes archivos:
+
+| Archivo | Entidades implementadas |
+| --- | --- |
+| [servicios/models.py](servicios/models.py) | Cliente, Vehiculo, Mecanico, OrdenTrabajo y RepuestoUsado. |
+| [inventario/models.py](inventario/models.py) | Producto, Proveedor, OfertaProveedor, Compra y MovimientoInventario. |
+| [facturacion/models.py](facturacion/models.py) | Factura. |
+
+Las reglas relacionadas con las operaciones del negocio se encuentran en los archivos `services.py` de los módulos correspondientes.
+
+El modelo de datos se actualizará conforme se incorporen las funcionalidades de registro de usuarios, autenticación y permisos de acceso.
+
+---
 
 ## 5. Instrucciones de ejecución
 
