@@ -241,14 +241,72 @@ Estas mediciones permitirán determinar si la implementación del ERP mejora el 
 
 ## 3. Modelo BPMN
 
-Proceso *Reparación con uso de repuestos y facturación* en notación BPMN 2.0. Archivo editable: [`docs/proceso_reparacion.bpmn`](docs/proceso_reparacion.bpmn) (se abre en [bpmn.io](https://demo.bpmn.io) o Camunda Modeler).
+### 3.1 Descripción del proceso
 
-![Modelo BPMN del proceso de reparación](docs/proceso_reparacion.png)
+El modelo BPMN 2.0 representa el proceso de reparación y facturación de un vehículo, desde la solicitud del servicio por parte del cliente hasta la entrega del vehículo.
 
-- **Responsables (carriles):** Cliente, Recepción, Mecánico, Sistema AutoCore ERP, Bodega / Compras y Caja.
-- **Decisiones:** *¿Stock suficiente?* al registrar el repuesto y *¿Stock bajo el mínimo?* después de descontarlo.
-- **Ruta de excepción:** si no hay stock, el ERP rechaza el registro sin modificar el inventario, Bodega hace una compra urgente con apoyo del DSS y el mecánico vuelve a registrar el repuesto.
-- **Ruta paralela:** tras descontar el stock, la reparación sigue mientras Bodega evalúa el reabastecimiento si el repuesto quedó bajo el mínimo.
+El diagrama permite identificar las actividades de cada área del taller, las decisiones que se toman durante el proceso y la intervención de AutoCore ERP en la gestión de la información.
+
+### 3.2 Diagrama del proceso
+
+<p align="center">
+  <img src="docs/proceso_reparacion.png" alt="Modelo BPMN de AutoCore ERP" width="100%">
+</p>
+
+**Archivo editable:** [Abrir modelo en formato draw.io](docs/proceso_reparacion.drawio).
+
+### 3.3 Participantes y responsabilidades
+
+El diagrama está dividido en dos participantes principales: el cliente y el taller automotriz. Dentro del taller se establecen cinco carriles que representan las áreas responsables de las actividades.
+
+| Participante o carril | Responsabilidad |
+| --- | --- |
+| Cliente | Solicitar el servicio, recibir la factura, realizar el pago y recibir el vehículo. |
+| Recepción | Registrar o identificar al cliente y su vehículo, abrir la orden de trabajo y asignar un mecánico. |
+| Mecánico | Diagnosticar el vehículo, registrar los repuestos utilizados, realizar la reparación y finalizar la orden. |
+| Sistema ERP | Validar los registros, actualizar el inventario, calcular los costos, generar la factura y registrar el pago. |
+| Bodega / Compras | Evaluar proveedores mediante el DSS y gestionar el reabastecimiento de repuestos. |
+| Caja | Solicitar la factura, recibir el pago y entregar el vehículo. |
+
+### 3.4 Decisiones del proceso
+
+Durante el proceso se utilizan compuertas exclusivas para determinar el flujo que debe seguirse según las condiciones de cada operación.
+
+| Decisión | Finalidad |
+| --- | --- |
+| ¿Requiere repuestos? | Determinar si la reparación necesita utilizar repuestos del inventario. |
+| ¿Registro válido? | Verificar que la orden esté abierta y que la cantidad ingresada sea válida. |
+| ¿Stock suficiente? | Comprobar la disponibilidad del repuesto antes de registrar su salida. |
+| ¿Algún repuesto usado está bajo el mínimo? | Identificar la necesidad de realizar un reabastecimiento preventivo. |
+| ¿Alternativa válida? | Determinar si existe un proveedor que cumpla las restricciones establecidas en el DSS. |
+
+### 3.5 Rutas de excepción
+
+El modelo contempla diferentes situaciones que pueden impedir la continuación normal del proceso:
+
+- **Registro inválido:** el ERP rechaza la operación y permite corregir la información ingresada.
+- **Stock insuficiente:** el sistema informa la falta de existencias sin modificar el inventario. Bodega evalúa las alternativas de compra mediante el DSS.
+- **Alternativa de compra disponible:** se gestiona la compra, se registra la entrada de los repuestos y se vuelve a intentar su registro en la orden.
+- **Sin alternativa de compra:** la orden queda pendiente de reabastecimiento hasta que se disponga de los repuestos necesarios.
+
+### 3.6 Actividades paralelas
+
+El modelo utiliza una compuerta paralela para representar dos actividades que pueden desarrollarse de manera independiente:
+
+- Continuar con la reparación, registrar la mano de obra y finalizar la orden de trabajo.
+- Revisar los niveles de inventario y evaluar la necesidad de reabastecer los repuestos utilizados.
+
+De esta manera, el reabastecimiento preventivo no impide que una reparación con los repuestos necesarios pueda finalizarse y facturarse.
+
+### 3.7 Integración con AutoCore ERP
+
+El modelo BPMN permite visualizar la relación entre las áreas de servicios, inventario, compras y facturación.
+
+Las transacciones registradas durante el proceso generan información que posteriormente es utilizada por el MIS para calcular los indicadores gerenciales y por el DSS para evaluar alternativas de compra.
+
+Las actividades físicas, como la reparación, la recepción de mercadería y la entrega del vehículo, son realizadas por el personal del taller. El ERP se encarga del registro, procesamiento e integración de la información relacionada con estas actividades.
+
+---
 
 ## 4. Modelo de datos
 
