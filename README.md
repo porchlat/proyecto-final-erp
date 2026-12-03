@@ -1,17 +1,55 @@
+
 <p align="center">
   <img src="docs/banner-autocore.png" alt="AutoCore ERP" width="100%">
 </p>
-# AutoCore ERP · Sistema integral de gestión para talleres automotrices
 
-**NexaTech Solutions** · Proyecto final de Fundamentos de Sistemas de Información · Pontificia Universidad Católica del Ecuador
-Integrantes: Diego Terán, Carlos Chalparizan, Dario Franco · Docente: Mgtr. Sebastián Felipe Tamayo Proaño · Entrega: viernes 11 de diciembre de 2026, 09h00
+<h1 align="center">AutoCore ERP</h1>
 
-ERP en Django que integra las áreas operativa, de inventario y financiera de un taller automotriz sobre una misma base de datos **MongoDB**: cuando un mecánico usa un repuesto en una orden de trabajo, el inventario se actualiza solo, el costo se suma a la orden y luego pasa a la factura, a los reportes gerenciales y al análisis de compras.
+<p align="center">
+  Sistema integral de gestión para talleres automotrices
+</p>
 
-**Contenido:** [Alcance](#1-alcance) · [Análisis del sistema de información](#2-análisis-del-sistema-de-información) · [Modelo BPMN](#3-modelo-bpmn) · [Modelo de datos](#4-modelo-de-datos) · [Ejecución](#5-instrucciones-de-ejecución) · [Datos de prueba y casos](#6-datos-de-prueba-caso-válido-y-excepción) · [Registro del equipo](#7-registro-del-equipo)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/Django-164B80?style=for-the-badge&logo=django&logoColor=white">
+  <img src="https://img.shields.io/badge/MongoDB-0077B6?style=for-the-badge&logo=mongodb&logoColor=white">
+</p>
 
 ---
 
+## Información del proyecto
+
+| Información | Detalle |
+| --- | --- |
+| Empresa | NexaTech Solutions |
+| Universidad | Pontificia Universidad Católica del Ecuador |
+| Asignatura | Fundamentos de Sistemas de Información |
+| Docente | Mgtr. Sebastián Felipe Tamayo Proaño |
+| Fecha de entrega | 11 de diciembre de 2026 - 09h00 |
+
+### Integrantes
+
+- Diego Terán
+- Carlos Chalparizan
+- Dario Franco
+
+## Descripción del proyecto
+
+AutoCore ERP es un sistema de gestión empresarial desarrollado para talleres automotrices, cuyo objetivo es integrar las áreas de servicios, inventario, compras y gestión financiera mediante una misma base de datos MongoDB.
+
+El sistema permite que, al registrar un repuesto utilizado en una orden de trabajo, se actualice automáticamente el inventario y se incorpore su valor al costo de la reparación. Esta información se utiliza posteriormente para la facturación, la generación de reportes gerenciales y el análisis de compras.
+
+## Tabla de contenido
+
+1. [Alcance](#1-alcance)
+2. [Análisis del sistema de información](#2-análisis-del-sistema-de-información)
+3. [Modelo BPMN](#3-modelo-bpmn)
+4. [Modelo de datos](#4-modelo-de-datos)
+5. [Instrucciones de ejecución](#5-instrucciones-de-ejecución)
+6. [Datos de prueba, caso válido y excepción](#6-datos-de-prueba-caso-válido-y-excepción)
+7. [Registro del equipo](#7-registro-del-equipo)
+
+---
 ## 1. Alcance
 
 **Empresa.** Taller automotriz que da mantenimiento y reparación a vehículos particulares y de flotas. Compra repuestos a importadores y distribuidores, los instala en las reparaciones y cobra repuestos más mano de obra.
