@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="docs/banner-autocore.png" alt="AutoCore ERP" width="100%">
+</p>
 # AutoCore ERP · Sistema integral de gestión para talleres automotrices
 
 **NexaTech Solutions** · Proyecto final de Fundamentos de Sistemas de Información · Pontificia Universidad Católica del Ecuador
