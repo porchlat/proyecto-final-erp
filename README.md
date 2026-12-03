@@ -140,32 +140,104 @@ Además, el DSS permite comparar un escenario base con otro en el que se modific
 Si existe una alternativa válida y se requieren repuestos, el usuario puede generar la compra recomendada, actualizando el inventario y registrando el movimiento de entrada correspondiente.
 
 ---
+
 ## 2. Análisis del sistema de información
 
-*(Equipo: revisen y ajusten este borrador.)*
+### 2.1 Identificación del problema
 
-**Problema.** En el taller, recepción, mecánicos, bodega y caja trabajan con registros separados: no se sabe en qué estado está cada vehículo, el inventario de repuestos no coincide con la bodega porque los repuestos instalados no se descuentan a tiempo, y la factura se arma a mano sumando repuestos y mano de obra, con errores y repuestos que no se cobran.
+En un taller automotriz, las áreas de recepción, mecánica, bodega y caja pueden trabajar con registros separados, lo que dificulta el intercambio de información y el seguimiento de las operaciones.
 
-**Quiénes intervienen y qué información necesitan**
+Entre los principales problemas identificados se encuentran:
 
-| Actor | Para operar | Para supervisar / decidir |
+- Dificultad para conocer el estado de las reparaciones de cada vehículo.
+- Diferencias entre las existencias registradas y el inventario físico de repuestos.
+- Falta de actualización del inventario al utilizar repuestos en una reparación.
+- Errores en la facturación al calcular manualmente los costos de los repuestos y la mano de obra.
+- Dificultad para obtener información que permita tomar decisiones sobre las compras y el funcionamiento del taller.
+
+AutoCore ERP propone solucionar estos problemas mediante la integración de las diferentes áreas en un mismo sistema de información.
+
+### 2.2 Actores y necesidades de información
+
+Cada actor que interviene en las actividades del taller necesita información diferente para realizar sus funciones.
+
+| Actor | Información para operar | Información para supervisar o decidir |
 | --- | --- | --- |
-| Recepcionista | Datos del cliente y del vehículo; órdenes abiertas | Órdenes finalizadas pendientes de facturar |
-| Mecánico | Orden asignada, trabajo solicitado, stock del repuesto que necesita | — |
-| Bodeguero | Salidas por orden de trabajo y entradas por compra | Repuestos bajo stock mínimo |
-| Cajero | Detalle de repuestos y mano de obra de la orden | Facturas pendientes de pago |
-| Gerente | — | Ingresos semanales, exposición a falta de repuestos, comparación de proveedores |
+| Cliente | Información de su vehículo y del servicio solicitado. | Estado de la reparación y valor del servicio. |
+| Recepcionista | Datos de clientes, vehículos y órdenes de trabajo. | Órdenes abiertas y órdenes finalizadas pendientes de facturar. |
+| Mecánico | Orden de trabajo, reparación solicitada y disponibilidad de repuestos. | Estado de las reparaciones a su cargo. |
+| Bodeguero | Existencias, entradas, salidas y compras de repuestos. | Productos que se encuentran bajo el stock mínimo. |
+| Cajero | Detalle de repuestos utilizados, mano de obra y valores de las facturas. | Facturas pendientes de pago. |
+| Gerente | Información general de las operaciones del taller. | Facturación semanal, disponibilidad de repuestos y comparación de proveedores. |
 
-**Por qué es un ERP.** Servicios, Inventario y Finanzas comparten una única base de datos: el mismo registro de repuesto usado descuenta el inventario, carga el costo a la orden y llega a la factura sin digitarlo dos veces. Sobre esas transacciones se calculan los reportes gerenciales y el apoyo a decisiones.
+Los actores representan a las personas que intervienen en los procesos del taller. La asignación de cuentas individuales y permisos de acceso se encuentra pendiente de definición e implementación.
 
-**Recorrido de un dato.** Dos galones de aceite usados en la orden de un Toyota Hilux:
+### 2.3 Integración del sistema ERP
 
-1. **TPS:** el mecánico los registra en la OT; el stock baja de 16 a 14 y queda un movimiento de salida con el enlace a la OT. Al finalizar (mano de obra $15) y facturar, la factura suma $57 de repuestos + $15 + IVA = $82,80.
-2. **MIS:** los $82,80 entran en los ingresos de la semana actual; si el aceite queda bajo su mínimo (20), entra al % de repuestos bajo mínimo.
-3. **DSS:** los 2 galones suben el consumo semanal del aceite, lo que aumenta la cantidad a pedir y puede cambiar qué proveedor cabe en el presupuesto.
+AutoCore ERP se considera un sistema de planificación de recursos empresariales porque integra las áreas de servicios, inventario, compras y gestión financiera mediante una base de datos compartida.
 
-**Efecto comprobado en el prototipo:** el stock baja en Inventario en el momento en que se registra el repuesto, el movimiento muestra la OT de origen, la factura toma los valores de la orden y el panel recalcula los indicadores.
-**Medición del impacto en la empresa:** comparar, antes y después del ERP, (a) la diferencia entre el stock del sistema y el conteo físico de bodega y (b) el tiempo desde que se finaliza la reparación hasta que se emite la factura.
+Cuando se registra un repuesto utilizado en una orden de trabajo, esta información permite actualizar el inventario, calcular el costo de la reparación y generar la factura correspondiente, sin necesidad de registrar los mismos datos varias veces.
+
+A partir de estas operaciones, el sistema también genera información gerencial y permite analizar diferentes alternativas de compra.
+
+| Tipo de sistema | Aplicación en AutoCore ERP |
+| --- | --- |
+| TPS | Registra las operaciones diarias, como órdenes de trabajo, movimientos de inventario, compras, facturas y pagos. |
+| MIS | Genera indicadores a partir de las transacciones registradas para facilitar el seguimiento del taller. |
+| DSS | Analiza alternativas de compra y recomienda proveedores según las restricciones establecidas. |
+
+### 2.4 Recorrido de la información entre sistemas
+
+Para comprender cómo se relacionan los diferentes sistemas de información, se considera una orden de trabajo de un vehículo Toyota Hilux en la que se utilizan dos galones de aceite de motor.
+
+**TPS — Procesamiento de la transacción**
+
+El mecánico registra los dos galones de aceite utilizados en la orden de trabajo. El inventario disminuye de 16 a 14 unidades y se genera un movimiento de salida asociado a la orden.
+
+Una vez finalizada la reparación, se genera la factura con los siguientes valores:
+
+| Concepto | Valor |
+| --- | ---: |
+| Repuestos utilizados | $57,00 |
+| Mano de obra | $15,00 |
+| Subtotal | $72,00 |
+| IVA (15 %) | $10,80 |
+| Total de la factura | $82,80 |
+
+**MIS — Información gerencial**
+
+El valor de $82,80 se incorpora al indicador de facturación semanal. Además, como el aceite queda con 14 unidades y su stock mínimo es de 20, se incluye dentro del indicador de repuestos bajo stock mínimo.
+
+**DSS — Apoyo a la toma de decisiones**
+
+Los dos galones utilizados forman parte del consumo registrado durante las últimas cuatro semanas. Esta información permite recalcular la cantidad necesaria de repuestos y evaluar las ofertas de los proveedores según el presupuesto y el plazo de entrega.
+
+De esta manera, una operación realizada en el taller genera información útil tanto para las actividades diarias como para la supervisión y la toma de decisiones.
+
+### 2.5 Resultados esperados del sistema
+
+La integración de los módulos permite obtener los siguientes resultados:
+
+- Actualización automática del inventario al registrar un repuesto utilizado.
+- Registro de movimientos de inventario relacionados con las órdenes de trabajo y las compras.
+- Generación de facturas utilizando la información registrada en las órdenes.
+- Actualización de los indicadores gerenciales a partir de las transacciones.
+- Apoyo en la selección de proveedores para el reabastecimiento de repuestos.
+
+Estos resultados deberán verificarse mediante las pruebas funcionales del ERP.
+
+### 2.6 Medición del impacto en la empresa
+
+Para evaluar el impacto de AutoCore ERP en el funcionamiento del taller, se propone comparar los resultados antes y después de su implementación.
+
+| Aspecto evaluado | Forma de medición | Mejora esperada |
+| --- | --- | --- |
+| Control de inventario | Comparar las existencias registradas en el sistema con el conteo físico de los repuestos. | Disminuir las diferencias de inventario. |
+| Tiempo de facturación | Medir el tiempo transcurrido desde la finalización de una reparación hasta la generación de su factura. | Reducir el tiempo necesario para facturar. |
+
+Estas mediciones permitirán determinar si la implementación del ERP mejora el control de la información y la eficiencia de las operaciones del taller.
+
+---
 
 ## 3. Modelo BPMN
 
