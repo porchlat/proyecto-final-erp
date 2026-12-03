@@ -762,24 +762,142 @@ De esta manera, los integrantes pueden mantener sus copias locales actualizadas 
 
 ## 6. Datos de prueba, caso válido y excepción
 
-`python manage.py cargar_datos` crea 6 repuestos, 3 proveedores con condiciones distintas (barato y lento, caro y rápido, intermedio con pedido mínimo alto), 4 clientes, 6 vehículos, 3 mecánicos y unas 70 órdenes de trabajo de las últimas 4 semanas, la mayoría facturadas. Varios repuestos quedan bajo su stock mínimo para que el MIS y el DSS tengan algo que mostrar.
+### 6.1 Datos de prueba
 
-| Caso | Pasos | Resultado esperado |
-| --- | --- | --- |
-| **Válido** | *Servicios → Abrir orden de trabajo* (cualquier vehículo y mecánico). En la orden: repuesto `R001 · Aceite de motor`, cantidad 2 → *Agregar*. Luego mano de obra 15 → *Finalizar* → *Generar factura* | Mensaje verde con el stock restante. La orden muestra el repuesto y un movimiento de **salida** de 2 con enlace a la OT; en *Repuestos y stock* el aceite tiene 2 menos. La factura suma $57,00 + $15,00 = $72,00 + IVA $10,80 = **$82,80**. |
-| **Excepción** | En una orden abierta, repuesto `R001`, cantidad 999 | Mensaje rojo "Repuesto no agregado. Stock insuficiente de Aceite de motor 10W-30 (galón): hay X y se pidieron 999." No se crea el repuesto ni el movimiento y el stock no cambia. |
-| **DSS** | *Apoyo a decisiones*: `R002 · Filtro de aceite`, presupuesto 100, plazo 7 días, 2 semanas, consumo +20 % | Se recomienda **Importadora AutoAndes** (la más barata que cumple). Con consumo +20 % la compra ya no cabe en el presupuesto y la pantalla avisa que la recomendación cambia. Con plazo 3 días gana Repuestos Express. "Generar la compra recomendada" crea una compra y un movimiento de **entrada**. |
+Para facilitar la demostración del funcionamiento de AutoCore ERP, el sistema dispone de un conjunto de registros de ejemplo que pueden cargarse mediante el siguiente comando:
 
-Las pruebas automáticas (`servicios/tests.py`) verifican estos mismos casos.
+```bash
+python manage.py cargar_datos
+```
+
+Los datos generados incluyen:
+
+| Registro | Cantidad |
+| --- | ---: |
+| Repuestos | 6 |
+| Proveedores | 3 |
+| Clientes | 4 |
+| Vehículos | 6 |
+| Mecánicos | 3 |
+| Órdenes de trabajo | Aproximadamente 70 |
+
+Las órdenes de trabajo corresponden a las últimas cuatro semanas y la mayoría se encuentran facturadas. Además, algunos repuestos presentan existencias inferiores a su stock mínimo, lo que permite demostrar el funcionamiento del MIS y DSS.
+
+### 6.2 Caso válido: reparación y facturación
+
+**Objetivo:** comprobar la integración entre los módulos de servicios, inventario y facturación.
+
+**Procedimiento:**
+
+1. Abrir una nueva orden de trabajo.
+2. Seleccionar un vehículo y asignar un mecánico.
+3. Agregar el repuesto `R001 - Aceite de motor`.
+4. Ingresar una cantidad de 2 unidades.
+5. Verificar la actualización del inventario y el movimiento de salida.
+6. Registrar un valor de $15,00 por mano de obra.
+7. Finalizar la orden de trabajo.
+8. Generar la factura correspondiente.
+
+**Resultado esperado:**
+
+El sistema registra los repuestos utilizados, descuenta dos unidades del inventario y genera un movimiento de salida asociado a la orden de trabajo.
+
+La factura debe presentar los siguientes valores:
+
+| Concepto | Valor |
+| --- | ---: |
+| Repuestos utilizados | $57,00 |
+| Mano de obra | $15,00 |
+| Subtotal | $72,00 |
+| IVA (15 %) | $10,80 |
+| Total | **$82,80** |
+
+La información generada también debe reflejarse en los indicadores gerenciales.
+
+### 6.3 Caso de excepción: stock insuficiente
+
+**Objetivo:** comprobar que el sistema impida registrar una cantidad de repuestos superior a las existencias disponibles.
+
+**Procedimiento:**
+
+1. Seleccionar una orden de trabajo abierta.
+2. Seleccionar el repuesto `R001 - Aceite de motor`.
+3. Ingresar una cantidad de 999 unidades.
+4. Intentar agregar el repuesto a la orden.
+
+**Resultado esperado:**
+
+El sistema muestra un mensaje indicando que no existe suficiente stock para realizar la operación.
+
+- No se registra el repuesto en la orden.
+- No se genera un movimiento de salida.
+- Las existencias del inventario permanecen sin cambios.
+- El valor de la orden de trabajo no se modifica.
+
+### 6.4 Caso de prueba del DSS
+
+**Objetivo:** comprobar que el sistema permita comparar proveedores y generar recomendaciones de compra según diferentes condiciones.
+
+Para realizar la prueba se utilizan los siguientes parámetros:
+
+| Parámetro | Valor |
+| --- | --- |
+| Repuesto | R002 - Filtro de aceite |
+| Presupuesto disponible | $100,00 |
+| Plazo máximo de entrega | 7 días |
+| Cobertura de consumo | 2 semanas |
+| Variación del consumo | +20 % |
+
+**Resultados esperados con los datos de prueba originales:**
+
+- En el escenario base se recomienda Importadora AutoAndes por presentar el menor costo entre las alternativas válidas.
+- Al incrementar el consumo en un 20 %, la compra recomendada supera el presupuesto disponible y el sistema informa el cambio en la recomendación.
+- Al reducir el plazo máximo de entrega a 3 días, se recomienda Repuestos Express.
+- Al generar una compra válida, se actualiza el inventario y se registra el movimiento de entrada correspondiente.
+
+Los resultados pueden variar si se modifican las existencias, el consumo histórico o las condiciones de los proveedores.
+
+### 6.5 Pruebas automáticas
+
+El proyecto incluye pruebas automáticas en el archivo [servicios/tests.py](servicios/tests.py), orientadas a comprobar las principales reglas de negocio.
+
+| Prueba | Validación |
+| --- | --- |
+| Registro válido de repuestos | Descuento de inventario y actualización del costo de la orden. |
+| Stock insuficiente | Rechazo de la operación sin modificar las existencias. |
+| Mensajes de error | Visualización del mensaje correspondiente ante una operación inválida. |
+| Orden finalizada | Impedir el registro de nuevos repuestos. |
+| Facturación | Cálculo del IVA y prevención de facturas duplicadas. |
+| Indicadores MIS | Actualización de los indicadores mediante las transacciones registradas. |
+| Recomendaciones DSS | Selección de proveedores y comparación de escenarios. |
+
+Para ejecutar las pruebas:
+
+```bash
+python manage.py test
+```
+
+Los resultados definitivos de las pruebas se verificarán antes de la entrega del proyecto.
+
+---
 
 ## 7. Registro del equipo
 
-*(Completen las tareas, el aporte y el enlace con su usuario de GitHub.)*
+### 7.1 Distribución de responsabilidades y aportes
 
 | Integrante | Rol | Tareas asignadas | Aporte realizado | Evidencia |
 | --- | --- | --- | --- | --- |
-| Diego Terán | | | | [commits](https://github.com/porchlat/proyecto-final-erp/commits?author=USUARIO) |
-| Carlos Chalparizan | | | | [commits](https://github.com/porchlat/proyecto-final-erp/commits?author=USUARIO) |
-| Dario Franco | | | | [commits](https://github.com/porchlat/proyecto-final-erp/commits?author=USUARIO) |
+| Diego Terán | | | | |
+| Carlos Chalparizan | | | | |
+| Dario Franco | | | | |
 
-**Cómo revisamos e integramos el trabajo.** Cada tarea se hizo en una rama propia y se unió a `main` mediante un pull request revisado por otro integrante, después de ejecutar `python manage.py test`. *(Ajusten a lo que realmente hicieron.)*
+### 7.2 Seguimiento del desarrollo
+
+El equipo utiliza GitHub como herramienta de control de versiones para mantener un registro de las modificaciones realizadas durante el desarrollo de AutoCore ERP.
+
+El historial del repositorio permite consultar los cambios realizados, sus fechas y los integrantes responsables de cada modificación.
+
+- [Repositorio del proyecto](https://github.com/porchlat/proyecto-final-erp)
+- [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/)
+
+La distribución definitiva de responsabilidades, los aportes individuales y sus respectivas evidencias se completarán al finalizar el desarrollo del proyecto.
