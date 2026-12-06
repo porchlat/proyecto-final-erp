@@ -1,0 +1,122 @@
+
+{% extends "base.html" %}
+{% load permisos %}
+
+{% block titulo %}Gestión de usuarios{% endblock %}
+
+{% block contenido %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+
+  <div>
+    <h1 class="h3 mb-1">Gestión de usuarios</h1>
+    <p class="text-muted mb-0">
+      Administración de cuentas y roles del sistema.
+    </p>
+  </div>
+
+  <a href="{% url 'usuario_nuevo' %}" class="btn btn-primary">
+    Nuevo usuario
+  </a>
+
+</div>
+
+<div class="table-responsive">
+
+  <table class="table table-striped bg-white align-middle">
+
+    <thead>
+      <tr>
+        <th>Usuario</th>
+        <th>Nombre completo</th>
+        <th>Correo electrónico</th>
+        <th>Rol</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      {% for u in usuarios %}
+
+      <tr>
+
+        <td>{{ u.username }}</td>
+
+        <td>
+          {{ u.get_full_name|default:"No registrado" }}
+        </td>
+
+        <td>
+          {{ u.email|default:"No registrado" }}
+        </td>
+
+        <td>
+          {{ u|nombre_rol }}
+        </td>
+
+        <td>
+
+          {% if u.is_active %}
+
+            <span class="badge bg-primary">Activo</span>
+
+          {% else %}
+
+            <span class="badge bg-secondary">Inactivo</span>
+
+          {% endif %}
+
+        </td>
+
+        <td>
+
+          {% if u.is_superuser or u.is_staff %}
+
+            <span class="small text-muted">
+              Cuenta protegida
+            </span>
+
+          {% elif u.pk == user.pk %}
+
+            <span class="small text-muted">
+              Mi cuenta
+            </span>
+
+          {% elif u|tiene_roles:"Administrador" and not user.is_superuser %}
+
+            <span class="small text-muted">
+              Cuenta protegida
+            </span>
+
+          {% else %}
+
+            <a href="{% url 'usuario_editar' u.pk %}"
+               class="btn btn-sm btn-outline-primary">
+              Editar
+            </a>
+
+          {% endif %}
+
+        </td>
+
+      </tr>
+
+      {% empty %}
+
+      <tr>
+        <td colspan="6" class="text-center text-muted py-4">
+          No hay usuarios registrados.
+        </td>
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+
+</div>
+
+{% endblock %}

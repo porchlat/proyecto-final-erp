@@ -1,62 +1,190 @@
+
 {% extends "base.html" %}
+{% load permisos %}
+
 {% block titulo %}Apoyo a decisiones{% endblock %}
+
 {% block contenido %}
-<h1 class="h3">Apoyo a decisiones (DSS): ¿a qué proveedor comprar repuestos?</h1>
-<p class="text-muted">Compara las ofertas de los proveedores usando el consumo real de repuestos en las órdenes de las últimas 4 semanas, el stock actual y las restricciones que fijes.</p>
+
+<h1 class="h3">Apoyo a decisiones (DSS)</h1>
+
+<p class="text-muted">
+  Compara las ofertas de los proveedores utilizando el consumo
+  real de repuestos de las últimas 4 semanas, el stock actual
+  y las restricciones establecidas.
+</p>
+
 <form method="get" class="card card-body mb-4">
+
   <div class="row g-3">
+
     {% for campo in form %}
-      <div class="col-md-4">
-        <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo }}
-        {% for error in campo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-      </div>
+
+    <div class="col-md-4">
+
+      <label class="form-label" for="{{ campo.id_for_label }}">
+        {{ campo.label }}
+      </label>
+
+      {{ campo }}
+
+      {% for error in campo.errors %}
+        <div class="small text-dark">{{ error }}</div>
+      {% endfor %}
+
+    </div>
+
     {% endfor %}
-    <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary w-100">Comparar alternativas</button></div>
+
+    <div class="col-md-4 d-flex align-items-end">
+
+      <button type="submit" class="btn btn-primary w-100">
+        Comparar alternativas
+      </button>
+
+    </div>
+
   </div>
+
 </form>
 
+
 {% if resultado %}
-  {% with base=resultado.base esc=resultado.escenario %}
-  <div class="row g-4">
-    <div class="col-lg-6">
-      <h2 class="h5">Escenario base</h2>
-      <p class="small">Consumo: {{ base.demanda|floatformat:1 }} u/semana · Unidades a pedir: {{ base.necesario }}</p>
-      {% include "gerencia/_alternativas.html" with escenario=base %}
-    </div>
-    <div class="col-lg-6">
-      <h2 class="h5">Escenario con consumo {{ esc.variacion|stringformat:"+d" }}%</h2>
-      <p class="small">Consumo: {{ esc.demanda|floatformat:1 }} u/semana · Unidades a pedir: {{ esc.necesario }}</p>
-      {% include "gerencia/_alternativas.html" with escenario=esc %}
-    </div>
+
+{% with base=resultado.base esc=resultado.escenario %}
+
+<div class="row g-4">
+
+  <div class="col-lg-6">
+
+    <h2 class="h5">Escenario base</h2>
+
+    <p class="small">
+      Consumo: {{ base.demanda|floatformat:1 }} u/semana
+      · Unidades a pedir: {{ base.necesario }}
+    </p>
+
+    {% include "gerencia/_alternativas.html" with escenario=base %}
+
   </div>
 
-  <div class="alert {% if resultado.cambia %}alert-warning{% else %}alert-info{% endif %}">
-    {% if base.recomendada %}
-      <strong>Recomendación:</strong> comprar {{ base.recomendada.cantidad }} unidades a <strong>{{ base.recomendada.proveedor }}</strong>
-      por ${{ base.recomendada.costo_total|floatformat:2 }}, porque es la alternativa más barata que cumple el presupuesto y el plazo.
-    {% elif base.necesario == 0 %}
-      Con el stock actual no hace falta comprar en el escenario base.
-    {% else %}
-      Ninguna alternativa cumple las restricciones en el escenario base: amplía el presupuesto o el plazo.
-    {% endif %}
-    <br>
-    {% if resultado.cambia %}
-      <strong>Si el consumo varía {{ esc.variacion|stringformat:"+d" }}%, la recomendación cambia</strong> a
-      {% if esc.recomendada %}{{ esc.recomendada.proveedor }} ({{ esc.recomendada.cantidad }} unidades){% else %}ninguna alternativa factible{% endif %}.
-    {% else %}
-      Con el consumo {{ esc.variacion|stringformat:"+d" }}% la recomendación se mantiene{% if esc.recomendada %} ({{ esc.recomendada.cantidad }} unidades, ${{ esc.recomendada.costo_total|floatformat:2 }}){% endif %}.
-    {% endif %}
+
+  <div class="col-lg-6">
+
+    <h2 class="h5">
+      Escenario con consumo {{ esc.variacion|stringformat:"+d" }}%
+    </h2>
+
+    <p class="small">
+      Consumo: {{ esc.demanda|floatformat:1 }} u/semana
+      · Unidades a pedir: {{ esc.necesario }}
+    </p>
+
+    {% include "gerencia/_alternativas.html" with escenario=esc %}
+
   </div>
+
+</div>
+
+
+<div class="alert {% if resultado.cambia %}alert-warning{% else %}alert-info{% endif %}">
 
   {% if base.recomendada %}
-  <form method="post" action="{% url 'gerencia:ejecutar_decision' %}">
-    {% csrf_token %}
-    <input type="hidden" name="oferta" value="{{ base.recomendada.oferta.pk }}">
-    <input type="hidden" name="cantidad" value="{{ base.recomendada.cantidad }}">
-    <button class="btn btn-success">Generar la compra recomendada</button>
-  </form>
+
+    <strong>Recomendación:</strong>
+
+    Comprar {{ base.recomendada.cantidad }} unidades a
+    <strong>{{ base.recomendada.proveedor }}</strong>
+    por ${{ base.recomendada.costo_total|floatformat:2 }},
+    porque es la alternativa más barata que cumple
+    el presupuesto y el plazo.
+
+  {% elif base.necesario == 0 %}
+
+    <strong>Stock suficiente:</strong>
+    No es necesario comprar repuestos en el escenario base.
+
+  {% else %}
+
+    Ninguna alternativa cumple las restricciones del escenario base.
+    Considera ampliar el presupuesto o el plazo de entrega.
+
   {% endif %}
-  {% endwith %}
+
+  <hr>
+
+  {% if esc.necesario == 0 %}
+
+    En el escenario con una variación del consumo de
+    {{ esc.variacion|stringformat:"+d" }}%,
+    tampoco es necesario comprar repuestos.
+
+  {% elif not esc.recomendada %}
+
+    Con una variación del consumo de
+    {{ esc.variacion|stringformat:"+d" }}%,
+    ninguna alternativa cumple las restricciones.
+
+  {% elif resultado.cambia %}
+
+    <strong>La recomendación cambia:</strong>
+
+    Con una variación del consumo de
+    {{ esc.variacion|stringformat:"+d" }}%,
+    se recomienda comprar {{ esc.recomendada.cantidad }}
+    unidades a {{ esc.recomendada.proveedor }}.
+
+  {% else %}
+
+    <strong>La recomendación se mantiene:</strong>
+
+    Con una variación del consumo de
+    {{ esc.variacion|stringformat:"+d" }}%,
+    se recomienda comprar {{ esc.recomendada.cantidad }}
+    unidades por ${{ esc.recomendada.costo_total|floatformat:2 }}.
+
+  {% endif %}
+
+</div>
+
+
+{% if base.recomendada %}
+
+  {% if user|tiene_roles:"Administrador,Gerente" %}
+
+  <form method="post"
+        action="{% url 'gerencia:ejecutar_decision' %}">
+
+    {% csrf_token %}
+
+    <input type="hidden"
+           name="oferta"
+           value="{{ base.recomendada.oferta.pk }}">
+
+    <input type="hidden"
+           name="cantidad"
+           value="{{ base.recomendada.cantidad }}">
+
+    <button type="submit" class="btn btn-primary">
+      Generar la compra recomendada
+    </button>
+
+  </form>
+
+  {% else %}
+
+  <p class="text-muted">
+    La recomendación puede ser utilizada por el personal
+    autorizado para registrar la compra correspondiente.
+  </p>
+
+  {% endif %}
+
 {% endif %}
+
+{% endwith %}
+
+{% endif %}
+
 {% endblock %}
+

@@ -1,15 +1,72 @@
+
 {% extends "base.html" %}
+{% load permisos %}
+
 {% block titulo %}Mecánicos{% endblock %}
+
 {% block contenido %}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 m-0">Mecánicos</h1>
-  <a class="btn btn-primary" href="{% url 'servicios:mecanico_nuevo' %}">Nuevo mecánico</a>
+
+  {% if user|tiene_roles:"Administrador" %}
+    <a class="btn btn-primary" href="{% url 'servicios:mecanico_nuevo' %}">
+      Nuevo mecánico
+    </a>
+  {% endif %}
 </div>
-<table class="table table-striped bg-white">
-  <thead><tr><th>Nombre</th><th>Especialidad</th><th>Estado</th></tr></thead>
-  <tbody>
-  {% for m in objetos %}<tr><td>{{ m.nombre }}</td><td>{{ m.especialidad }}</td><td>{% if m.activo %}Activo{% else %}Inactivo{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="3">Sin mecánicos.</td></tr>{% endfor %}
-  </tbody>
-</table>
+
+<div class="table-responsive">
+  <table class="table table-striped bg-white">
+
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Especialidad</th>
+        <th>Estado</th>
+
+        {% if user|tiene_roles:"Administrador" %}
+          <th>Cuenta de usuario</th>
+        {% endif %}
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for m in objetos %}
+        <tr>
+          <td>{{ m.nombre }}</td>
+          <td>{{ m.especialidad }}</td>
+
+          <td>
+            {% if m.activo %}
+              <span class="badge bg-primary">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+
+          {% if user|tiene_roles:"Administrador" %}
+            <td>
+              {% if m.usuario %}
+                {{ m.usuario.username }}
+              {% else %}
+                <span class="text-muted">Sin cuenta vinculada</span>
+              {% endif %}
+            </td>
+          {% endif %}
+
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="{% if user|tiene_roles:'Administrador' %}4{% else %}3{% endif %}"
+              class="text-center text-muted py-4">
+            No hay mecánicos registrados.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+</div>
+
 {% endblock %}

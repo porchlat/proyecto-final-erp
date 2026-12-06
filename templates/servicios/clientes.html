@@ -1,15 +1,49 @@
+
 {% extends "base.html" %}
+{% load permisos %}
+
 {% block titulo %}Clientes{% endblock %}
+
 {% block contenido %}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 m-0">Clientes</h1>
-  <a class="btn btn-primary" href="{% url 'servicios:cliente_nuevo' %}">Nuevo cliente</a>
+
+  {% if user|tiene_roles:"Administrador,Recepcionista" %}
+    <a class="btn btn-primary" href="{% url 'servicios:cliente_nuevo' %}">
+      Nuevo cliente
+    </a>
+  {% endif %}
 </div>
-<table class="table table-striped bg-white">
-  <thead><tr><th>Cédula o RUC</th><th>Nombre</th><th>Teléfono</th></tr></thead>
-  <tbody>
-  {% for c in objetos %}<tr><td>{{ c.identificacion }}</td><td>{{ c.nombre }}</td><td>{{ c.telefono }}</td></tr>
-  {% empty %}<tr><td colspan="3">Sin clientes.</td></tr>{% endfor %}
-  </tbody>
-</table>
+
+<div class="table-responsive">
+  <table class="table table-striped bg-white">
+
+    <thead>
+      <tr>
+        <th>Cédula o RUC</th>
+        <th>Nombre</th>
+        <th>Teléfono</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for c in objetos %}
+        <tr>
+          <td>{{ c.identificacion }}</td>
+          <td>{{ c.nombre }}</td>
+          <td>{{ c.telefono|default:"No registrado" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="3" class="text-center text-muted py-4">
+            No hay clientes registrados.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+</div>
+
 {% endblock %}

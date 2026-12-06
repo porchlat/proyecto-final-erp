@@ -44,3 +44,12 @@ class RepuestoForm(BootstrapMixin, forms.Form):
 
 class FinalizarForm(BootstrapMixin, forms.Form):
     mano_obra = forms.DecimalField(min_value=0, decimal_places=2, label="Mano de obra ($)")
+
+
+class AsignarMecanicoForm(BootstrapMixin, forms.Form):
+    mecanico = forms.ModelChoiceField(
+        queryset=Mecanico.objects.filter(activo=True),
+        label="Mecánico asignado",
+        empty_label="Seleccione un mecánico",
+        required=True
+    )

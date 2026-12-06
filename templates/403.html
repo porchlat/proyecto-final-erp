@@ -1,0 +1,47 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Acceso denegado{% endblock %}
+
+{% block contenido %}
+
+<div class="row justify-content-center mt-5">
+
+  <div class="col-md-7 col-lg-6">
+
+    <div class="card shadow-sm">
+
+      <div class="card-body text-center p-5">
+
+        <div class="display-1 fw-bold text-primary mb-3">
+          403
+        </div>
+
+        <h1 class="h3 mb-3">
+          Acceso denegado
+        </h1>
+
+        <p class="text-muted">
+          Tu cuenta no tiene los permisos necesarios
+          para acceder a esta sección del sistema.
+        </p>
+
+        <p class="text-muted">
+          Si necesitas realizar esta operación,
+          contacta con el administrador.
+        </p>
+
+        <a href="{% url 'inicio' %}"
+           class="btn btn-primary mt-3">
+          Volver al inicio
+        </a>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}

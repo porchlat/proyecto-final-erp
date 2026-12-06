@@ -1,0 +1,237 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+
+<div class="row justify-content-center">
+
+  <div class="col-lg-8">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+      <h1 class="h3 m-0">{{ titulo }}</h1>
+
+      <a href="{% url 'usuarios' %}"
+         class="btn btn-outline-secondary">
+        Volver
+      </a>
+
+    </div>
+
+    <div class="card shadow-sm">
+
+      <div class="card-body p-4">
+
+        <form method="post">
+
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+
+            <div class="alert alert-warning">
+              {{ form.non_field_errors }}
+            </div>
+
+          {% endif %}
+
+          <h2 class="h5 mb-3">Información personal</h2>
+
+          <div class="row g-3">
+
+            {% for campo in form %}
+
+              {% if campo.name == "first_name" or campo.name == "last_name" or campo.name == "email" or campo.name == "username" %}
+
+                <div class="col-md-6">
+
+                  <label class="form-label"
+                         for="{{ campo.id_for_label }}">
+                    {{ campo.label }}
+                  </label>
+
+                  {{ campo }}
+
+                  {% for error in campo.errors %}
+                    <div class="small text-dark">
+                      {{ error }}
+                    </div>
+                  {% endfor %}
+
+                </div>
+
+              {% endif %}
+
+            {% endfor %}
+
+          </div>
+
+          <hr class="my-4">
+
+          <h2 class="h5 mb-3">Rol y permisos</h2>
+
+          <div class="row g-3">
+
+            <div class="col-md-6">
+
+              <label class="form-label"
+                     for="{{ form.rol.id_for_label }}">
+                {{ form.rol.label }}
+              </label>
+
+              {{ form.rol }}
+
+              {% for error in form.rol.errors %}
+                <div class="small text-dark">
+                  {{ error }}
+                </div>
+              {% endfor %}
+
+            </div>
+
+            <div class="col-md-6" id="campo-mecanico">
+
+              <label class="form-label"
+                     for="{{ form.mecanico.id_for_label }}">
+                {{ form.mecanico.label }}
+              </label>
+
+              {{ form.mecanico }}
+
+              <div class="form-text">
+                Vincula la cuenta con un mecánico registrado.
+              </div>
+
+              {% for error in form.mecanico.errors %}
+                <div class="small text-dark">
+                  {{ error }}
+                </div>
+              {% endfor %}
+
+            </div>
+
+          </div>
+
+          <hr class="my-4">
+
+          <h2 class="h5 mb-3">Seguridad de la cuenta</h2>
+
+          <div class="row g-3">
+
+            <div class="col-md-6">
+
+              <label class="form-label"
+                     for="{{ form.password.id_for_label }}">
+                {{ form.password.label }}
+              </label>
+
+              {{ form.password }}
+
+              {% if form.password.help_text %}
+                <div class="form-text">
+                  {{ form.password.help_text }}
+                </div>
+              {% endif %}
+
+              {% for error in form.password.errors %}
+                <div class="small text-dark">
+                  {{ error }}
+                </div>
+              {% endfor %}
+
+            </div>
+
+            <div class="col-md-6">
+
+              <label class="form-label"
+                     for="{{ form.confirmar_password.id_for_label }}">
+                {{ form.confirmar_password.label }}
+              </label>
+
+              {{ form.confirmar_password }}
+
+              {% for error in form.confirmar_password.errors %}
+                <div class="small text-dark">
+                  {{ error }}
+                </div>
+              {% endfor %}
+
+            </div>
+
+          </div>
+
+          <div class="form-check mt-4">
+
+            {{ form.activo }}
+
+            <label class="form-check-label"
+                   for="{{ form.activo.id_for_label }}">
+              {{ form.activo.label }}
+            </label>
+
+          </div>
+
+          <div class="form-text">
+            Una cuenta inactiva no podrá ingresar al sistema.
+          </div>
+
+          <hr class="my-4">
+
+          <div class="d-flex justify-content-end gap-2">
+
+            <a href="{% url 'usuarios' %}"
+               class="btn btn-outline-secondary">
+              Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+
+              {% if usuario_editado %}
+                Guardar cambios
+              {% else %}
+                Crear usuario
+              {% endif %}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+  const rol = document.getElementById("id_rol");
+  const campoMecanico = document.getElementById("campo-mecanico");
+  const mecanico = document.getElementById("id_mecanico");
+
+  function actualizarFormulario() {
+
+    if (rol.value === "Mecánico") {
+
+      campoMecanico.style.display = "";
+
+    } else {
+
+      campoMecanico.style.display = "none";
+      mecanico.value = "";
+
+    }
+
+  }
+
+  rol.addEventListener("change", actualizarFormulario);
+
+  actualizarFormulario();
+
+</script>
+
+{% endblock %}

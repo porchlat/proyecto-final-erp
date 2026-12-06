@@ -1,25 +1,84 @@
+
 {% extends "base.html" %}
+{% load permisos %}
+
 {% block titulo %}Repuestos{% endblock %}
+
 {% block contenido %}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 m-0">Repuestos y stock</h1>
-  <a class="btn btn-primary" href="{% url 'inventario:producto_nuevo' %}">Nuevo repuesto</a>
+
+  {% if user|tiene_roles:"Administrador,Bodeguero" %}
+    <a class="btn btn-primary" href="{% url 'inventario:producto_nuevo' %}">
+      Nuevo repuesto
+    </a>
+  {% endif %}
 </div>
-<table class="table table-striped bg-white">
-  <thead><tr><th>Código</th><th>Nombre</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th><th>Estado</th></tr></thead>
-  <tbody>
-  {% for p in productos %}
-    <tr>
-      <td><a href="{% url 'inventario:producto_detalle' p.pk %}">{{ p.codigo }}</a></td>
-      <td>{{ p.nombre }}</td>
-      <td class="text-end">${{ p.precio_venta }}</td>
-      <td class="text-end">{{ p.stock }}</td>
-      <td class="text-end">{{ p.stock_minimo }}</td>
-      <td>{% if p.bajo_minimo %}<span class="badge text-bg-danger">Bajo mínimo</span>{% else %}<span class="badge text-bg-success">OK</span>{% endif %}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="6">No hay repuestos. Carguen los datos de prueba con <code>python manage.py cargar_datos</code>.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<div class="table-responsive">
+  <table class="table table-striped bg-white">
+
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th class="text-end">Precio</th>
+        <th class="text-end">Stock</th>
+        <th class="text-end">Mínimo</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      {% for p in productos %}
+
+      <tr>
+
+        <td>
+          {% if user|tiene_roles:"Administrador,Gerente,Bodeguero" %}
+            <a href="{% url 'inventario:producto_detalle' p.pk %}">
+              {{ p.codigo }}
+            </a>
+          {% else %}
+            {{ p.codigo }}
+          {% endif %}
+        </td>
+
+        <td>{{ p.nombre }}</td>
+
+        <td class="text-end">${{ p.precio_venta }}</td>
+
+        <td class="text-end">{{ p.stock }}</td>
+
+        <td class="text-end">{{ p.stock_minimo }}</td>
+
+        <td>
+          {% if p.stock == 0 %}
+            <span class="badge bg-dark">Agotado</span>
+          {% elif p.bajo_minimo %}
+            <span class="badge bg-warning text-dark">Bajo mínimo</span>
+          {% else %}
+            <span class="badge bg-primary">Disponible</span>
+          {% endif %}
+        </td>
+
+      </tr>
+
+      {% empty %}
+
+      <tr>
+        <td colspan="6" class="text-center text-muted py-4">
+          No hay repuestos registrados.
+        </td>
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+
+  </table>
+</div>
+
 {% endblock %}
