@@ -82,3 +82,22 @@ class FlujoIntegradoTests(TestCase):
         self.assertEqual(base["recomendada"]["proveedor"], "Barato y lento")
         self.assertEqual(dss.evaluar(self.producto, Decimal("1000"), 3, 2, 0)["recomendada"]["proveedor"], "Caro y rápido")
         self.assertTrue(dss.analizar(self.producto, Decimal(base["necesario"] * 4), 5, 2, 50)["cambia"])
+
+    def test_dss_no_recomienda_compra_con_stock_suficiente(self):
+        proveedor = Proveedor.objects.create(
+            ruc="3", nombre="Proveedor de prueba"
+        )
+
+        OfertaProveedor.objects.create(
+            proveedor=proveedor,
+            producto=self.producto,
+            costo_unitario=Decimal("4"),
+            dias_entrega=3
+        )
+
+        resultado = dss.evaluar(
+            self.producto, Decimal("100"), 7, 2, 0
+        )
+
+        self.assertEqual(resultado["necesario"], 0)
+        self.assertIsNone(resultado["recomendada"])

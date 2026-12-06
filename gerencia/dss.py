@@ -1,3 +1,4 @@
+
 """DSS: ¿a qué proveedor conviene comprar para reabastecer un repuesto?
 
 Alternativas: las ofertas de los proveedores registradas en el ERP.
@@ -53,7 +54,17 @@ def evaluar(producto, presupuesto, plazo_maximo, semanas_cobertura, variacion_de
         a["factible"] = a["cumple_presupuesto"] and a["cumple_plazo"]
 
     factibles = [a for a in alternativas if a["factible"]]
-    recomendada = min(factibles, key=lambda a: (a["costo_total"], a["dias_entrega"]), default=None)
+
+    # Recomendar una compra solo cuando sea necesario reabastecer.
+    if necesario > 0:
+        recomendada = min(
+            factibles,
+            key=lambda a: (a["costo_total"], a["dias_entrega"]),
+            default=None
+        )
+    else:
+        recomendada = None
+
     for a in alternativas:
         a["recomendada"] = a is recomendada
 
