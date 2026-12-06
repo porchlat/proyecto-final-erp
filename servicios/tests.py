@@ -1,6 +1,7 @@
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -16,6 +17,13 @@ from .services import OperacionInvalida, agregar_repuesto, crear_orden, finaliza
 
 class FlujoIntegradoTests(TestCase):
     def setUp(self):
+        usuario = get_user_model().objects.create_superuser(
+            username="admin_prueba",
+            password="PruebaTemporal2026!"
+        )
+
+        self.client.force_login(usuario)
+
         cliente = Cliente.objects.create(
             identificacion="1712345678",
             nombre="María Fernanda López"
@@ -248,4 +256,85 @@ class FlujoIntegradoTests(TestCase):
         self.assertContains(
             respuesta,
             "Solo se puede asignar un mecánico a una orden abierta."
+        )
+
+
+class AutenticacionTests(TestCase):
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_user(
+            username="empleado_prueba",
+            password="PruebaTemporal2026!"
+        )
+
+    def test_inicio_requiere_autenticacion(self):
+        respuesta = self.client.get(reverse("inicio"))
+
+        self.assertRedirects(
+            respuesta,
+            reverse("login") + "?next=/"
+        )
+
+    def test_modulos_requieren_autenticacion(self):
+        rutas = [
+            "servicios:ordenes",
+            "inventario:productos",
+            "facturacion:facturas",
+            "gerencia:panel",
+            "gerencia:decision"
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                direccion = reverse(ruta)
+                respuesta = self.client.get(direccion)
+
+                self.assertRedirects(
+                    respuesta,
+                    reverse("login") + "?next=" + direccion
+                )
+
+    def test_inicio_sesion_correcto(self):
+        respuesta = self.client.post(
+            reverse("login"),
+            {
+                "username": "empleado_prueba",
+                "password": "PruebaTemporal2026!"
+            }
+        )
+
+        self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_contrasena_incorrecta(self):
+        respuesta = self.client.post(
+            reverse("login"),
+            {
+                "username": "empleado_prueba",
+                "password": "incorrecta"
+            }
+        )
+
+        self.assertContains(
+            respuesta,
+            "Usuario o contraseña incorrectos."
+        )
+
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_cierre_de_sesion(self):
+        self.client.force_login(self.usuario)
+
+        respuesta = self.client.post(reverse("logout"))
+
+        self.assertRedirects(respuesta, reverse("login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_usuario_normal_no_accede_administracion(self):
+        self.client.force_login(self.usuario)
+
+        respuesta = self.client.get(reverse("admin:index"))
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(
+            respuesta.url.startswith(reverse("admin:login"))
         )

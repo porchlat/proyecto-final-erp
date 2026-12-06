@@ -1,7 +1,8 @@
+
 """Configuración del ERP.
 
 Por defecto los datos se guardan en MongoDB (variable MONGODB_URI).
-Si se define DB_ENGINE=sqlite se usa SQLite, útil solo para pruebas rápidas sin conexión.
+Si se define DB_ENGINE=sqlite se usa SQLite para pruebas locales.
 """
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ try:
     from dotenv import load_dotenv
 
     load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-except ImportError:  # python-dotenv es opcional
+except ImportError:
     pass
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,7 +24,22 @@ ALLOWED_HOSTS = ["*"] if DEBUG else os.environ.get("DJANGO_ALLOWED_HOSTS", "").s
 
 USE_SQLITE = os.environ.get("DB_ENGINE") == "sqlite"
 
-INSTALLED_APPS = [
+if USE_SQLITE:
+    INSTALLED_APPS = [
+        "django.contrib.admin",
+        "django.contrib.auth",
+        "django.contrib.contenttypes",
+    ]
+else:
+    INSTALLED_APPS = [
+        "django_mongodb_backend",
+        "erp.apps.MongoAdminConfig",
+        "erp.apps.MongoAuthConfig",
+        "erp.apps.MongoContentTypesConfig",
+    ]
+
+INSTALLED_APPS += [
+    "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "servicios",
@@ -34,8 +50,11 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -50,6 +69,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
         },
@@ -59,13 +79,21 @@ TEMPLATES = [
 WSGI_APPLICATION = "erp.wsgi.application"
 
 if USE_SQLITE:
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+
     DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-    # Las migraciones del repositorio son para MongoDB; en SQLite creen las tablas con
-    # python manage.py migrate --run-syncdb
-    MIGRATION_MODULES = {app: None for app in ("servicios", "inventario", "facturacion", "gerencia")}
+
+    MIGRATION_MODULES = {
+        app: None
+        for app in ("servicios", "inventario", "facturacion", "gerencia")
+    }
+
 else:
-    INSTALLED_APPS.insert(0, "django_mongodb_backend")
     DATABASES = {
         "default": {
             "ENGINE": "django_mongodb_backend",
@@ -73,9 +101,34 @@ else:
             "NAME": os.environ.get("MONGODB_DB", "autocore_erp"),
         }
     }
+
     DEFAULT_AUTO_FIELD = "django_mongodb_backend.fields.ObjectIdAutoField"
 
-# Los mensajes de confirmación y error viajan en una cookie: no hace falta tabla de sesiones.
+    MIGRATION_MODULES = {
+        "admin": "mongo_migrations.admin",
+        "auth": "mongo_migrations.auth",
+        "contenttypes": "mongo_migrations.contenttypes",
+    }
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
+]
+
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login/"
+
 MESSAGE_STORAGE = "django.contrib.messages.storage.cookie.CookieStorage"
 MESSAGE_TAGS = {messages.ERROR: "danger"}
 

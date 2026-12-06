@@ -1,4 +1,6 @@
-{% load static %}<!doctype html>
+
+{% load static %}
+<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -6,18 +8,31 @@
   <title>{% block titulo %}AutoCore ERP{% endblock %}</title>
   <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
 </head>
+
 <body class="bg-light">
+
   {% with url=request.resolver_match.namespace %}
+
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
-      <a class="navbar-brand" href="{% url 'inicio' %}">AutoCore ERP</a>
+
+      <a class="navbar-brand" href="{% url 'inicio' %}">
+        AutoCore ERP
+      </a>
+
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
         <span class="navbar-toggler-icon"></span>
       </button>
+
       <div class="collapse navbar-collapse" id="menu">
+
         <ul class="navbar-nav me-auto">
+
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if url == 'servicios' %}active{% endif %}" href="#" data-bs-toggle="dropdown">Servicios</a>
+            <a class="nav-link dropdown-toggle {% if url == 'servicios' %}active{% endif %}" href="#" data-bs-toggle="dropdown">
+              Servicios
+            </a>
+
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="{% url 'servicios:orden_nueva' %}">Abrir orden de trabajo</a></li>
               <li><a class="dropdown-item" href="{% url 'servicios:ordenes' %}">Órdenes de trabajo</a></li>
@@ -27,8 +42,12 @@
               <li><a class="dropdown-item" href="{% url 'servicios:mecanicos' %}">Mecánicos</a></li>
             </ul>
           </li>
+
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {% if url == 'inventario' %}active{% endif %}" href="#" data-bs-toggle="dropdown">Inventario y Compras</a>
+            <a class="nav-link dropdown-toggle {% if url == 'inventario' %}active{% endif %}" href="#" data-bs-toggle="dropdown">
+              Inventario y Compras
+            </a>
+
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="{% url 'inventario:productos' %}">Repuestos y stock</a></li>
               <li><a class="dropdown-item" href="{% url 'inventario:movimientos' %}">Movimientos</a></li>
@@ -36,23 +55,100 @@
               <li><a class="dropdown-item" href="{% url 'inventario:compras' %}">Historial de compras</a></li>
             </ul>
           </li>
-          <li class="nav-item"><a class="nav-link {% if url == 'facturacion' %}active{% endif %}" href="{% url 'facturacion:facturas' %}">Facturación</a></li>
-          <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'panel' %}active{% endif %}" href="{% url 'gerencia:panel' %}">Panel gerencial (MIS)</a></li>
-          <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'decision' %}active{% endif %}" href="{% url 'gerencia:decision' %}">Apoyo a decisiones (DSS)</a></li>
+
+          <li class="nav-item">
+            <a class="nav-link {% if url == 'facturacion' %}active{% endif %}" href="{% url 'facturacion:facturas' %}">
+              Facturación
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'panel' %}active{% endif %}" href="{% url 'gerencia:panel' %}">
+              Panel gerencial (MIS)
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'decision' %}active{% endif %}" href="{% url 'gerencia:decision' %}">
+              Apoyo a decisiones (DSS)
+            </a>
+          </li>
+
         </ul>
+
+        {% if user.is_authenticated %}
+
+          <ul class="navbar-nav ms-auto">
+
+            <li class="nav-item dropdown">
+
+              <a class="nav-link dropdown-toggle text-white" href="#" data-bs-toggle="dropdown">
+                {{ user.username }}
+              </a>
+
+              <ul class="dropdown-menu dropdown-menu-end">
+
+                <li>
+                  <span class="dropdown-item-text">
+                    {% if user.is_superuser %}
+                      Administrador
+                    {% else %}
+                      Usuario
+                    {% endif %}
+                  </span>
+                </li>
+
+                {% if user.is_superuser %}
+                  <li>
+                    <a class="dropdown-item" href="{% url 'admin:index' %}">
+                      Administración
+                    </a>
+                  </li>
+                {% endif %}
+
+                <li><hr class="dropdown-divider"></li>
+
+                <li>
+                  <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+
+                    <button type="submit" class="dropdown-item">
+                      Cerrar sesión
+                    </button>
+                  </form>
+                </li>
+
+              </ul>
+
+            </li>
+
+          </ul>
+
+        {% endif %}
+
       </div>
     </div>
   </nav>
+
   {% endwith %}
+
   <main class="container pb-5">
+
     {% for message in messages %}
+
       <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
         {{ message }}
+
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
       </div>
+
     {% endfor %}
+
     {% block contenido %}{% endblock %}
+
   </main>
+
   <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+
 </body>
 </html>
