@@ -989,7 +989,7 @@ También se comprobó la visualización de órdenes asignadas al mecánico y la 
 
 | Integrante | Rol | Tareas asignadas | Aporte realizado | Evidencia |
 | --- | --- | --- | --- | --- |
-| Diego Terán | Desarrollo y documentación | Modelado BPMN, documentación, mejoras del DSS, gestión de mecánicos y control de acceso. | Corrección de recomendaciones con stock suficiente, asignación y reasignación de mecánicos, autenticación, gestión de usuarios y seis roles. | [PR #1](https://github.com/porchlat/proyecto-final-erp/pull/1) · [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/) |
+| Diego Terán | | | | |
 | Carlos Chalparizan | | | | |
 | Dario Franco | | | | |
 
@@ -1002,15 +1002,4 @@ El historial del repositorio permite consultar los cambios realizados, sus fecha
 - [Repositorio del proyecto](https://github.com/porchlat/proyecto-final-erp)
 - [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/)
 
-### 7.3 Registro de mejoras integradas
-
-| Commit | Aporte |
-| --- | --- |
-| [`09c98d3`](https://github.com/porchlat/proyecto-final-erp/commit/09c98d3) | Corrección del DSS cuando existe stock suficiente. |
-| [`730e55f`](https://github.com/porchlat/proyecto-final-erp/commit/730e55f) | Asignación y reasignación de mecánicos en órdenes abiertas. |
-| [`ab91e93`](https://github.com/porchlat/proyecto-final-erp/commit/ab91e93) | Autenticación y protección de accesos. |
-| [`82a21ab`](https://github.com/porchlat/proyecto-final-erp/commit/82a21ab) | Gestión de usuarios y control de acceso por roles. |
-
-Los cuatro commits fueron integrados en `main` mediante el [Pull Request #1](https://github.com/porchlat/proyecto-final-erp/pull/1). La integración del código no implica que todas las funcionalidades hayan sido validadas en MongoDB.
-
-Los aportes individuales y las evidencias de los demás integrantes se completarán con la información correspondiente a su trabajo.
+La distribución definitiva de responsabilidades, los aportes individuales y sus respectivas evidencias se completarán al finalizar el desarrollo del proyecto.
