@@ -1,17 +1,212 @@
+
 {% extends "base.html" %}
+{% load permisos %}
+
 {% block contenido %}
-<h1 class="h3 mb-1">AutoCore ERP</h1>
-<p class="text-muted">Sistema integral de gestión para talleres automotrices · NexaTech Solutions. Los repuestos usados en cada orden de trabajo descuentan inventario, pasan a la factura y alimentan los reportes gerenciales.</p>
+
+<h1 class="h3 mb-1">
+    Bienvenido, {{ user.first_name|default:user.username }}
+</h1>
+
+<p class="text-muted mb-4">
+    AutoCore ERP · NexaTech Solutions
+    <br>
+    Rol: {{ user|nombre_rol }}
+</p>
+
+
+{% if user|tiene_roles:"Administrador,Gerente" %}
+
+<h2 class="h5 mb-3">Resumen general del taller</h2>
+
 <div class="row g-3 mb-4">
-  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ ordenes_abiertas }}</div>órdenes abiertas</div></div></div>
-  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ ordenes_por_facturar }}</div>órdenes por facturar</div></div></div>
-  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ num_productos }}</div>repuestos en catálogo</div></div></div>
-  <div class="col-md-3"><div class="card text-center"><div class="card-body"><div class="display-6">{{ num_movimientos }}</div>movimientos de inventario</div></div></div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ ordenes_abiertas }}</div>
+                Órdenes abiertas
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ ordenes_por_facturar }}</div>
+                Órdenes por facturar
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ num_productos }}</div>
+                Repuestos en catálogo
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6">{{ num_movimientos }}</div>
+                Movimientos de inventario
+            </div>
+        </div>
+    </div>
+
 </div>
+
+{% endif %}
+
+
+{% if user|tiene_roles:"Administrador,Gerente,Recepcionista,Mecánico,Bodeguero,Cajero" %}
+
+<h2 class="h5 mb-3">Accesos rápidos</h2>
+
 <div class="row g-3">
-  <div class="col-md-3"><a class="btn btn-primary w-100" href="{% url 'servicios:orden_nueva' %}">Abrir orden de trabajo</a></div>
-  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'inventario:productos' %}">Ver stock de repuestos</a></div>
-  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'gerencia:panel' %}">Panel gerencial</a></div>
-  <div class="col-md-3"><a class="btn btn-outline-primary w-100" href="{% url 'gerencia:decision' %}">Decidir compra de repuestos</a></div>
+
+    {% if user|tiene_roles:"Administrador,Recepcionista" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-primary w-100"
+           href="{% url 'servicios:orden_nueva' %}">
+            Abrir orden de trabajo
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente,Recepcionista,Cajero" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'servicios:ordenes' %}">
+            Consultar órdenes de trabajo
+        </a>
+    </div>
+
+    {% elif user|tiene_roles:"Mecánico" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-primary w-100"
+           href="{% url 'servicios:ordenes' %}">
+            Consultar mis órdenes
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente,Recepcionista" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'servicios:clientes' %}">
+            Consultar clientes
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'servicios:vehiculos' %}">
+            Consultar vehículos
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente,Mecánico,Bodeguero" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'inventario:productos' %}">
+            Ver stock de repuestos
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Bodeguero" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'inventario:movimientos' %}">
+            Consultar movimientos de inventario
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'inventario:compras' %}">
+            Consultar historial de compras
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'inventario:compra_nueva' %}">
+            Registrar compra
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente,Cajero" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'facturacion:facturas' %}">
+            Consultar facturas
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'gerencia:panel' %}">
+            Panel gerencial (MIS)
+        </a>
+    </div>
+
+    {% endif %}
+
+
+    {% if user|tiene_roles:"Administrador,Gerente" %}
+
+    <div class="col-md-4">
+        <a class="btn btn-outline-primary w-100"
+           href="{% url 'gerencia:decision' %}">
+            Apoyo a decisiones (DSS)
+        </a>
+    </div>
+
+    {% endif %}
+
 </div>
+
+{% else %}
+
+<div class="alert alert-info">
+    Tu cuenta todavía no tiene un rol asignado.
+    Contacta con el administrador del sistema para obtener acceso.
+</div>
+
+{% endif %}
+
 {% endblock %}

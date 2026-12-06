@@ -4,9 +4,11 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from gerencia import views as gerencia_views
+from erp import usuarios_views
 
 
 urlpatterns = [
+
     path("admin/", admin.site.urls),
 
     path(
@@ -23,9 +25,34 @@ urlpatterns = [
         name="logout"
     ),
 
+    # Gestión de usuarios.
+    path(
+        "usuarios/",
+        usuarios_views.usuarios,
+        name="usuarios"
+    ),
+
+    path(
+        "usuarios/nuevo/",
+        usuarios_views.usuario_nuevo,
+        name="usuario_nuevo"
+    ),
+
+    path(
+        "usuarios/<str:pk>/editar/",
+        usuarios_views.usuario_editar,
+        name="usuario_editar"
+    ),
+
+    # Módulos principales del ERP.
     path("", gerencia_views.inicio, name="inicio"),
+
     path("servicios/", include("servicios.urls")),
+
     path("inventario/", include("inventario.urls")),
+
     path("facturacion/", include("facturacion.urls")),
+
     path("gerencia/", include("gerencia.urls")),
+
 ]
