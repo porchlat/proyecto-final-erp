@@ -62,3 +62,18 @@ def finalizar_orden(orden, mano_obra, fecha=None):
     orden.fecha_cierre = fecha or timezone.now()
     orden.save()
     return orden
+
+def asignar_mecanico(orden, mecanico):
+    if orden.estado != OrdenTrabajo.ABIERTA:
+        raise OperacionInvalida(
+            "Solo se puede asignar un mecánico a una orden abierta."
+        )
+
+    if mecanico is None or not mecanico.activo:
+        raise OperacionInvalida(
+            "Debe seleccionar un mecánico activo."
+        )
+
+    orden.mecanico = mecanico
+    orden.save(update_fields=["mecanico"])
+    return orden

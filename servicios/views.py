@@ -1,12 +1,13 @@
+
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from inventario.services import StockInsuficiente
 
-from .forms import ClienteForm, FinalizarForm, MecanicoForm, OrdenForm, RepuestoForm, VehiculoForm
+from .forms import AsignarMecanicoForm, ClienteForm, FinalizarForm, MecanicoForm, OrdenForm, RepuestoForm, VehiculoForm
 from .models import Cliente, Mecanico, OrdenTrabajo, Vehiculo
-from .services import OperacionInvalida, agregar_repuesto, crear_orden, finalizar_orden
+from .services import OperacionInvalida, agregar_repuesto, asignar_mecanico, crear_orden, finalizar_orden
 
 
 def ordenes(request):
@@ -47,6 +48,7 @@ def orden_detalle(request, pk):
         "repuestos": repuestos,
         "movimientos": movimientos,
         "repuesto_form": RepuestoForm(),
+        "asignar_form": AsignarMecanicoForm(initial={"mecanico": orden.mecanico_id}),
         "finalizar_form": FinalizarForm(initial={"mano_obra": orden.mano_obra or None}),
         "factura": getattr(orden, "factura", None) if orden.estado == OrdenTrabajo.FACTURADA else None,
     }
@@ -72,6 +74,25 @@ def orden_agregar_repuesto(request, pk):
             f"Se agregaron {uso.cantidad} × {producto.nombre} (${uso.subtotal}) a la OT {orden.pk}. "
             f"Inventario actualizado: quedan {producto.stock}.",
         )
+    return redirect("servicios:orden_detalle", pk=pk)
+
+
+@require_POST
+def orden_asignar_mecanico(request, pk):
+    orden = get_object_or_404(OrdenTrabajo, pk=pk)
+    form = AsignarMecanicoForm(request.POST)
+
+    if not form.is_valid():
+        messages.error(request, "Seleccione un mecánico activo.")
+        return redirect("servicios:orden_detalle", pk=pk)
+
+    try:
+        asignar_mecanico(orden, form.cleaned_data["mecanico"])
+    except OperacionInvalida as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Mecánico asignado correctamente.")
+
     return redirect("servicios:orden_detalle", pk=pk)
 
 

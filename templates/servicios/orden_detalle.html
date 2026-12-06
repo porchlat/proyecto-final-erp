@@ -1,33 +1,78 @@
+
 {% extends "base.html" %}
 {% block titulo %}OT {{ orden.pk }}{% endblock %}
 {% block contenido %}
 {% with o=orden %}
-<div class="d-flex align-items-center gap-2 mb-2"><h1 class="h3 m-0">Orden de trabajo {{ o.pk }}</h1>{% include "servicios/_estado.html" %}</div>
+<div class="d-flex align-items-center gap-2 mb-2">
+  <h1 class="h3 m-0">Orden de trabajo {{ o.pk }}</h1>
+  {% include "servicios/_estado.html" %}
+</div>
 {% endwith %}
+
 <div class="row g-4">
   <div class="col-lg-7">
     <dl class="row bg-white p-3 rounded mb-4">
-      <dt class="col-sm-4">Vehículo</dt><dd class="col-sm-8">{{ orden.vehiculo }} ({{ orden.vehiculo.anio }})</dd>
-      <dt class="col-sm-4">Cliente</dt><dd class="col-sm-8">{{ orden.cliente }} · {{ orden.cliente.identificacion }}</dd>
-      <dt class="col-sm-4">Mecánico</dt><dd class="col-sm-8">{{ orden.mecanico|default:"Sin asignar" }}</dd>
-      <dt class="col-sm-4">Trabajo solicitado</dt><dd class="col-sm-8">{{ orden.descripcion }}</dd>
-      <dt class="col-sm-4">Ingreso</dt><dd class="col-sm-8">{{ orden.fecha_ingreso|date:"d/m/Y H:i" }}{% if orden.fecha_cierre %} · cierre {{ orden.fecha_cierre|date:"d/m/Y H:i" }}{% endif %}</dd>
+      <dt class="col-sm-4">Vehículo</dt>
+      <dd class="col-sm-8">{{ orden.vehiculo }} ({{ orden.vehiculo.anio }})</dd>
+
+      <dt class="col-sm-4">Cliente</dt>
+      <dd class="col-sm-8">{{ orden.cliente }} · {{ orden.cliente.identificacion }}</dd>
+
+      <dt class="col-sm-4">Mecánico</dt>
+      <dd class="col-sm-8">{{ orden.mecanico|default:"Sin asignar" }}</dd>
+
+      <dt class="col-sm-4">Trabajo solicitado</dt>
+      <dd class="col-sm-8">{{ orden.descripcion }}</dd>
+
+      <dt class="col-sm-4">Ingreso</dt>
+      <dd class="col-sm-8">
+        {{ orden.fecha_ingreso|date:"d/m/Y H:i" }}
+        {% if orden.fecha_cierre %}
+          · cierre {{ orden.fecha_cierre|date:"d/m/Y H:i" }}
+        {% endif %}
+      </dd>
     </dl>
 
     <h2 class="h5">Repuestos usados</h2>
+
     <table class="table table-sm bg-white">
-      <thead><tr><th>Repuesto</th><th class="text-end">Cantidad</th><th class="text-end">P. unitario</th><th class="text-end">Subtotal</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Repuesto</th>
+          <th class="text-end">Cantidad</th>
+          <th class="text-end">P. unitario</th>
+          <th class="text-end">Subtotal</th>
+        </tr>
+      </thead>
+
       <tbody>
-      {% for r in repuestos %}
-        <tr><td>{{ r.producto }}</td><td class="text-end">{{ r.cantidad }}</td><td class="text-end">${{ r.precio_unitario }}</td><td class="text-end">${{ r.subtotal }}</td></tr>
-      {% empty %}
-        <tr><td colspan="4">Todavía no se registran repuestos.</td></tr>
-      {% endfor %}
+        {% for r in repuestos %}
+        <tr>
+          <td>{{ r.producto }}</td>
+          <td class="text-end">{{ r.cantidad }}</td>
+          <td class="text-end">${{ r.precio_unitario }}</td>
+          <td class="text-end">${{ r.subtotal }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4">Todavía no se registran repuestos.</td>
+        </tr>
+        {% endfor %}
       </tbody>
+
       <tfoot>
-        <tr><th colspan="3" class="text-end">Repuestos</th><th class="text-end">${{ orden.costo_repuestos|floatformat:2 }}</th></tr>
-        <tr><th colspan="3" class="text-end">Mano de obra</th><th class="text-end">${{ orden.mano_obra|floatformat:2 }}</th></tr>
-        <tr><th colspan="3" class="text-end">Subtotal sin IVA</th><th class="text-end">${{ orden.subtotal|floatformat:2 }}</th></tr>
+        <tr>
+          <th colspan="3" class="text-end">Repuestos</th>
+          <th class="text-end">${{ orden.costo_repuestos|floatformat:2 }}</th>
+        </tr>
+        <tr>
+          <th colspan="3" class="text-end">Mano de obra</th>
+          <th class="text-end">${{ orden.mano_obra|floatformat:2 }}</th>
+        </tr>
+        <tr>
+          <th colspan="3" class="text-end">Subtotal sin IVA</th>
+          <th class="text-end">${{ orden.subtotal|floatformat:2 }}</th>
+        </tr>
       </tfoot>
     </table>
 
@@ -36,40 +81,126 @@
   </div>
 
   <div class="col-lg-5">
+
     {% if orden.estado == "ABIERTA" %}
-      <div class="card mb-3"><div class="card-body">
-        <h2 class="h6">Registrar repuesto usado</h2>
-        <form method="post" action="{% url 'servicios:orden_agregar_repuesto' orden.pk %}">
-          {% csrf_token %}
-          <div class="mb-2">{{ repuesto_form.producto }}</div>
-          <div class="mb-2">{{ repuesto_form.cantidad }}</div>
-          <button class="btn btn-primary w-100">Agregar y descontar del inventario</button>
-        </form>
-      </div></div>
-      <div class="card"><div class="card-body">
-        <h2 class="h6">Finalizar la reparación</h2>
-        <form method="post" action="{% url 'servicios:orden_finalizar' orden.pk %}">
-          {% csrf_token %}
-          <label class="form-label" for="{{ finalizar_form.mano_obra.id_for_label }}">{{ finalizar_form.mano_obra.label }}</label>
-          <div class="mb-2">{{ finalizar_form.mano_obra }}</div>
-          <button class="btn btn-warning w-100">Finalizar orden</button>
-        </form>
-      </div></div>
+
+      <div class="card mb-3">
+        <div class="card-body">
+
+          <h2 class="h6">
+            {% if orden.mecanico %}
+              Cambiar mecánico asignado
+            {% else %}
+              Asignar mecánico
+            {% endif %}
+          </h2>
+
+          <form method="post" action="{% url 'servicios:orden_asignar_mecanico' orden.pk %}">
+            {% csrf_token %}
+
+            <label class="form-label" for="{{ asignar_form.mecanico.id_for_label }}">
+              {{ asignar_form.mecanico.label }}
+            </label>
+
+            <div class="mb-2">
+              {{ asignar_form.mecanico }}
+            </div>
+
+            <button class="btn btn-outline-primary w-100">
+              Guardar asignación
+            </button>
+          </form>
+
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-body">
+          <h2 class="h6">Registrar repuesto usado</h2>
+
+          <form method="post" action="{% url 'servicios:orden_agregar_repuesto' orden.pk %}">
+            {% csrf_token %}
+            <div class="mb-2">{{ repuesto_form.producto }}</div>
+            <div class="mb-2">{{ repuesto_form.cantidad }}</div>
+
+            <button class="btn btn-primary w-100">
+              Agregar y descontar del inventario
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h6">Finalizar la reparación</h2>
+
+          {% if orden.mecanico %}
+
+            <form method="post" action="{% url 'servicios:orden_finalizar' orden.pk %}">
+              {% csrf_token %}
+
+              <label class="form-label" for="{{ finalizar_form.mano_obra.id_for_label }}">
+                {{ finalizar_form.mano_obra.label }}
+              </label>
+
+              <div class="mb-2">
+                {{ finalizar_form.mano_obra }}
+              </div>
+
+              <button class="btn btn-primary w-100">
+                Finalizar orden
+              </button>
+            </form>
+
+          {% else %}
+
+            <p class="text-muted mb-0">
+              Debe asignar un mecánico antes de finalizar la reparación.
+            </p>
+
+          {% endif %}
+        </div>
+      </div>
+
     {% elif orden.estado == "FINALIZADA" %}
-      <div class="card"><div class="card-body">
-        <h2 class="h6">Reparación terminada</h2>
-        <p class="small">Al facturar se calcula el IVA del 15 % sobre repuestos y mano de obra.</p>
-        <form method="post" action="{% url 'facturacion:facturar_orden' orden.pk %}">
-          {% csrf_token %}
-          <button class="btn btn-success w-100">Generar factura</button>
-        </form>
-      </div></div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h6">Reparación terminada</h2>
+
+          <p class="small">
+            Al facturar se calcula el IVA del 15 % sobre repuestos y mano de obra.
+          </p>
+
+          <form method="post" action="{% url 'facturacion:facturar_orden' orden.pk %}">
+            {% csrf_token %}
+
+            <button class="btn btn-primary w-100">
+              Generar factura
+            </button>
+          </form>
+        </div>
+      </div>
+
     {% elif factura %}
-      <div class="card"><div class="card-body">
-        <h2 class="h6">Facturada</h2>
-        <p class="mb-2">Factura <a href="{% url 'facturacion:factura_detalle' factura.pk %}">{{ factura.numero }}</a> por <strong>${{ factura.total }}</strong> · {{ factura.get_estado_display }}</p>
-      </div></div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h6">Facturada</h2>
+
+          <p class="mb-2">
+            Factura
+            <a href="{% url 'facturacion:factura_detalle' factura.pk %}">
+              {{ factura.numero }}
+            </a>
+            por <strong>${{ factura.total }}</strong>
+            · {{ factura.get_estado_display }}
+          </p>
+        </div>
+      </div>
+
     {% endif %}
   </div>
 </div>
+
 {% endblock %}
