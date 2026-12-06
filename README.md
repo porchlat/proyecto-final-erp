@@ -37,6 +37,8 @@
 
 AutoCore ERP es un sistema de gestión empresarial desarrollado para talleres automotrices, cuyo objetivo es integrar las áreas de servicios, inventario, compras y gestión financiera mediante una misma base de datos MongoDB.
 
+El acceso al ERP se realiza mediante cuentas individuales y permisos según el rol de cada empleado.
+
 El sistema permite que, al registrar un repuesto utilizado en una orden de trabajo, se actualice automáticamente el inventario y se incorpore su valor al costo de la reparación. Esta información se utiliza posteriormente para la facturación, la generación de reportes gerenciales y el análisis de compras.
 
 ## Tabla de contenido
@@ -62,13 +64,14 @@ El sistema busca integrar estas actividades para facilitar el intercambio de inf
 
 | Módulo | Área responsable | Funcionalidades |
 | --- | --- | --- |
-| Gestión de servicios | Recepción y taller | Registro de clientes, vehículos y mecánicos. Creación y finalización de órdenes de trabajo y registro de repuestos utilizados. |
-| Inventario y compras | Bodega y compras | Control de repuestos, existencias, stock mínimo, movimientos de inventario y compras a proveedores. |
+| Gestión de servicios | Recepción y taller | Registro de clientes, vehículos y mecánicos. Creación de órdenes, asignación y reasignación de mecánicos, registro de repuestos y finalización de reparaciones. |
+| Inventario y compras | Bodega y gerencia | Registro de repuestos, consulta de existencias y movimientos. Las compras son registradas por el gerente o administrador. |
 | Gestión financiera | Caja y finanzas | Generación de facturas con IVA del 15 % y registro de pagos. |
 | Reportes gerenciales (MIS) | Gerencia | Consulta de indicadores de facturación e inventario para conocer el estado del negocio. |
-| Apoyo a decisiones (DSS) | Gerencia y compras | Comparación de proveedores y recomendación de compras según las necesidades del taller. |
+| Apoyo a decisiones (DSS) | Gerencia | Comparación de proveedores, simulación de escenarios y generación de compras recomendadas. |
+| Gestión de usuarios | Administración | Inicio y cierre de sesión, creación, edición y desactivación de cuentas, asignación de roles y control de acceso. |
 
-**Funcionalidades pendientes de implementación:** registro y autenticación de usuarios, administración de empleados, roles y permisos de acceso. El alcance definitivo de estas funcionalidades se actualizará conforme avance el desarrollo.
+**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente participa en el proceso del taller, pero todavía no dispone de una cuenta propia ni de un portal de autoservicio. Las funcionalidades de autenticación y roles se encuentran implementadas y se han realizado pruebas locales con SQLite; su funcionamiento con MongoDB todavía debe verificarse.
 
 ### 1.3 Sistema de procesamiento de transacciones (TPS)
 
@@ -107,7 +110,7 @@ Estos indicadores permiten identificar cambios en la facturación y posibles pro
 
 ### 1.5 Sistema de apoyo a decisiones (DSS)
 
-El DSS tiene como objetivo apoyar al gerente o al encargado de compras en la selección de proveedores para reabastecer los repuestos del taller.
+El DSS tiene como objetivo apoyar al gerente o al administrador en la selección de proveedores para reabastecer los repuestos del taller.
 
 **Pregunta de decisión:** ¿A qué proveedor conviene comprar para reabastecer un determinado repuesto?
 
@@ -129,7 +132,7 @@ Consumo semanal = Unidades utilizadas durante las últimas 4 semanas / 4
 
 Cantidad necesaria = Consumo estimado durante las semanas a cubrir (redondeado hacia arriba) + Stock mínimo - Stock actual.
 
-Si el resultado es negativo, la cantidad necesaria será cero. Cuando se requiera una compra, se deberá respetar la cantidad mínima establecida por cada proveedor.
+Si el resultado es negativo, la cantidad necesaria será cero. Si la cantidad necesaria es cero, el sistema no recomienda realizar una compra. Cuando se requiera una compra, se deberá respetar la cantidad mínima establecida por cada proveedor.
 
 **Regla de decisión:**
 
@@ -137,7 +140,7 @@ El sistema selecciona al proveedor con el menor costo total entre aquellos que c
 
 Además, el DSS permite comparar un escenario base con otro en el que se modifica el consumo de repuestos (por defecto, un incremento del 20 %), para determinar si este cambio afecta la recomendación de compra.
 
-Si existe una alternativa válida y se requieren repuestos, el usuario puede generar la compra recomendada, actualizando el inventario y registrando el movimiento de entrada correspondiente.
+Si existe una alternativa válida y se requieren repuestos, el gerente o administrador puede generar la compra recomendada, actualizando el inventario y registrando el movimiento de entrada correspondiente. La recomendación considera el costo y las restricciones, e informa el riesgo de quiebre de stock; la decisión final corresponde al personal autorizado. Para el alcance del proyecto, el registro de la compra representa mercancía recibida.
 
 ---
 
@@ -168,9 +171,23 @@ Cada actor que interviene en las actividades del taller necesita información di
 | Mecánico | Orden de trabajo, reparación solicitada y disponibilidad de repuestos. | Estado de las reparaciones a su cargo. |
 | Bodeguero | Existencias, entradas, salidas y compras de repuestos. | Productos que se encuentran bajo el stock mínimo. |
 | Cajero | Detalle de repuestos utilizados, mano de obra y valores de las facturas. | Facturas pendientes de pago. |
-| Gerente | Información general de las operaciones del taller. | Facturación semanal, disponibilidad de repuestos y comparación de proveedores. |
+| Gerente | Información general de las operaciones del taller y compras. | Facturación semanal, disponibilidad de repuestos y comparación de proveedores. |
+| Administrador | Cuentas, roles y operaciones de los módulos del ERP. | Gestión de accesos y supervisión general del sistema. |
 
-Los actores representan a las personas que intervienen en los procesos del taller. La asignación de cuentas individuales y permisos de acceso se encuentra pendiente de definición e implementación.
+Los actores representan a las personas que intervienen en los procesos del taller. El personal utiliza cuentas individuales y el acceso a las funciones se controla mediante roles. El cliente es un actor externo al sistema.
+
+#### Roles y permisos de acceso
+
+| Rol | Funciones principales |
+| --- | --- |
+| Administrador | Acceso a los módulos del ERP y gestión de cuentas del personal, con las restricciones de protección de cuentas privilegiadas. |
+| Gerente | Consulta general de operaciones, indicadores MIS, análisis DSS y registro de compras. |
+| Recepcionista | Registro de clientes y vehículos, apertura de órdenes y asignación o reasignación de mecánicos en órdenes abiertas. |
+| Mecánico | Consulta de sus propias órdenes, registro de repuestos, mano de obra y finalización de reparaciones; consulta de stock. |
+| Bodeguero | Registro de nuevos repuestos, consulta de existencias, movimientos e historial de compras. No registra compras ni accede al MIS o DSS. |
+| Cajero | Consulta de órdenes, generación de facturas y registro de pagos. |
+
+El sistema adapta los menús y accesos rápidos al rol del usuario y restringe las operaciones desde las vistas de Django. La gestión de usuarios permite crear, editar y desactivar cuentas, así como vincular las cuentas de los mecánicos con su registro en el taller. Las pruebas exhaustivas de permisos y seguridad siguen pendientes.
 
 ### 2.3 Integración del sistema ERP
 
@@ -265,8 +282,10 @@ El diagrama está dividido en dos participantes principales: el cliente y el tal
 | Recepción | Registrar o identificar al cliente y su vehículo, abrir la orden de trabajo y asignar un mecánico. |
 | Mecánico | Diagnosticar el vehículo, registrar los repuestos utilizados, realizar la reparación y finalizar la orden. |
 | Sistema ERP | Validar los registros, actualizar el inventario, calcular los costos, generar la factura y registrar el pago. |
-| Bodega / Compras | Evaluar proveedores mediante el DSS y gestionar el reabastecimiento de repuestos. |
+| Gerencia / Compras (Bodega / Compras en el diagrama original) | Evaluar proveedores mediante el DSS y registrar compras. Bodega controla las existencias y consulta los movimientos. |
 | Caja | Solicitar la factura, recibir el pago y entregar el vehículo. |
+
+**Nota de actualización:** el diagrama original conserva el carril «Bodega / Compras». En la implementación actual, las actividades de evaluación mediante el DSS y registro de compras corresponden al gerente o administrador. Se debe actualizar el rótulo del carril en los archivos draw.io y PNG para reflejar esta distribución, sin alterar el flujo de reparación. El inicio de sesión es una condición de acceso al ERP y no una actividad del proceso de reparación.
 
 ### 3.4 Decisiones del proceso
 
@@ -285,7 +304,7 @@ Durante el proceso se utilizan compuertas exclusivas para determinar el flujo qu
 El modelo contempla diferentes situaciones que pueden impedir la continuación normal del proceso:
 
 - **Registro inválido:** el ERP rechaza la operación y permite corregir la información ingresada.
-- **Stock insuficiente:** el sistema informa la falta de existencias sin modificar el inventario. Bodega evalúa las alternativas de compra mediante el DSS.
+- **Stock insuficiente:** el sistema informa la falta de existencias sin modificar el inventario. Gerencia evalúa las alternativas de compra mediante el DSS.
 - **Alternativa de compra disponible:** se gestiona la compra, se registra la entrada de los repuestos y se vuelve a intentar su registro en la orden.
 - **Sin alternativa de compra:** la orden queda pendiente de reabastecimiento hasta que se disponga de los repuestos necesarios.
 
@@ -314,9 +333,9 @@ Las actividades físicas, como la reparación, la recepción de mercadería y la
 
 AutoCore ERP utiliza MongoDB como base de datos principal para almacenar la información generada por las diferentes áreas del taller automotriz.
 
-El modelo de datos está compuesto por 11 entidades que representan los clientes, vehículos, órdenes de trabajo, repuestos, movimientos de inventario, proveedores, compras y facturas.
+El modelo de datos conserva las 11 entidades originales del negocio, correspondientes a clientes, vehículos, órdenes de trabajo, repuestos, movimientos de inventario, proveedores, compras y facturas. Se incorporan además los modelos de autenticación de Django (`User`, `Group` y `Permission`), junto con los modelos auxiliares del framework. El modelo de seguridad se presenta de forma simplificada en el diagrama.
 
-Cada documento utiliza un identificador único de tipo `ObjectId`. Las relaciones entre entidades permiten compartir información entre los módulos sin necesidad de duplicar registros.
+En la configuración principal con MongoDB, las entidades del negocio y los modelos de autenticación mostrados utilizan identificadores `ObjectId`. En SQLite, utilizado para pruebas locales, los identificadores son enteros. Las relaciones entre entidades permiten compartir información entre los módulos sin necesidad de duplicar registros.
 
 ### 4.2 Entidades del sistema
 
@@ -333,6 +352,9 @@ Cada documento utiliza un identificador único de tipo `ObjectId`. Las relacione
 | OfertaProveedor | Compras | Registra los precios y condiciones de compra de cada proveedor. |
 | Compra | Compras | Almacena las compras de repuestos recibidas por el taller. |
 | Factura | Finanzas | Registra los valores de facturación y la información del pago. |
+| User | Autenticación | Almacena las cuentas del personal, credenciales protegidas mediante hash y estado de activación. |
+| Group | Autenticación | Representa los grupos utilizados como roles del ERP. |
+| Permission | Autenticación | Modelo de permisos incorporado por Django. Las restricciones de negocio del ERP comprueban los grupos del usuario. |
 
 ### 4.3 Diagrama entidad-relación
 
@@ -340,6 +362,10 @@ El siguiente diagrama representa las entidades, sus atributos y las relaciones e
 
 ```mermaid
 erDiagram
+    USER }o--o{ GROUP : pertenece
+    GROUP }o--o{ PERMISSION : incluye
+    USER }o--o{ PERMISSION : asignacion_directa
+    USER |o--o| MECANICO : vincula
     CLIENTE ||--o{ VEHICULO : posee
     VEHICULO ||--o{ ORDEN_TRABAJO : ingresa
     MECANICO |o--o{ ORDEN_TRABAJO : atiende
@@ -369,11 +395,35 @@ erDiagram
         ObjectId cliente_id FK
     }
 
+    USER {
+        ObjectId id PK
+        string username UK
+        string password "Hash"
+        string first_name
+        string last_name
+        string email
+        bool is_active
+        bool is_staff
+        bool is_superuser
+    }
+
+    GROUP {
+        ObjectId id PK
+        string name UK
+    }
+
+    PERMISSION {
+        ObjectId id PK
+        string name
+        string codename
+    }
+
     MECANICO {
         ObjectId id PK
         string nombre
         string especialidad
         bool activo
+        ObjectId usuario_id FK,UK "Opcional"
     }
 
     ORDEN_TRABAJO {
@@ -478,6 +528,10 @@ erDiagram
 | Proveedor - OfertaProveedor | 1:N | Un proveedor puede registrar varias ofertas. |
 | Producto - OfertaProveedor | 1:N | Un producto puede tener diferentes ofertas de proveedores. |
 | OfertaProveedor - Compra | 1:N | Una oferta puede utilizarse en varias compras. |
+| User - Group | N:M | Django permite varios grupos por usuario; el formulario del ERP asigna un rol principal. |
+| Group - Permission | N:M | Relación estándar del sistema de autenticación de Django. |
+| User - Permission | N:M | Relación estándar de permisos individuales de Django. |
+| User - Mecanico | 0..1 : 0..1 | Una cuenta puede vincularse con un mecánico, y cada mecánico puede tener como máximo una cuenta asociada. |
 
 Las referencias a `RepuestoUsado` y `Compra` dentro de `MovimientoInventario` son opcionales, debido a que el origen del movimiento depende del tipo de operación realizada.
 
@@ -497,6 +551,10 @@ Para mantener la coherencia de la información entre los módulos se establecen 
 - Una orden de trabajo no puede tener más de una factura.
 - Las compras deben respetar la cantidad mínima establecida por el proveedor.
 - El registro de pagos debe utilizar un método de pago válido y evitar pagos duplicados.
+- Cada cuenta debe tener un nombre de usuario único.
+- Las cuentas del personal pueden desactivarse para impedir su acceso.
+- Los mecánicos solo pueden consultar y gestionar las órdenes que tienen asignadas, según los permisos establecidos.
+- El gerente y el administrador son los roles autorizados para registrar compras y acceder al MIS y DSS.
 
 ### 4.6 Trazabilidad e integración de la información
 
@@ -522,7 +580,15 @@ Los modelos de datos se encuentran definidos en los siguientes archivos:
 
 Las reglas relacionadas con las operaciones del negocio se encuentran en los archivos `services.py` de los módulos correspondientes.
 
-El modelo de datos se actualizará conforme se incorporen las funcionalidades de registro de usuarios, autenticación y permisos de acceso.
+La autenticación utiliza los modelos de Django. La adaptación de sus migraciones a MongoDB se encuentra en `mongo_migrations/`. La relación opcional entre `User` y `Mecanico` se incorpora en `servicios/migrations/0002_mecanico_usuario.py`.
+
+| Archivo | Función |
+| --- | --- |
+| [erp/roles.py](erp/roles.py) | Definición de roles y restricciones de acceso. |
+| [erp/usuarios_forms.py](erp/usuarios_forms.py) | Formularios y validaciones de cuentas. |
+| [erp/usuarios_views.py](erp/usuarios_views.py) | Creación, edición, desactivación y asignación de roles. |
+
+La compatibilidad de las nuevas migraciones y operaciones de autenticación con MongoDB se encuentra pendiente de verificación.
 
 ---
 
@@ -628,11 +694,15 @@ Para establecer la conexión:
 
 El archivo `.env` contiene información de configuración y credenciales que no deben compartirse públicamente ni subirse al repositorio.
 
-Una vez configurada la conexión, ejecutar:
+Antes de aplicar las nuevas migraciones, realizar la verificación en una base MongoDB separada de la compartida por el equipo y conservar un respaldo de los datos existentes. Asegurarse de que `DB_ENGINE` no esté configurado como `sqlite` y de que `MONGODB_DB` apunte a la base correcta.
+
+Una vez confirmada la configuración y compatibilidad, ejecutar:
 
 ```bash
 python manage.py migrate
 ```
+
+La autenticación se ha probado localmente con SQLite, pero las migraciones específicas de MongoDB no se ejecutaron en esas pruebas; su funcionamiento todavía no se ha confirmado.
 
 ### 5.6 Ejecución local mediante SQLite
 
@@ -661,7 +731,7 @@ python manage.py migrate --run-syncdb
 
 Esta configuración permite realizar pruebas de manera independiente, sin modificar la información almacenada en MongoDB.
 
-SQLite se utiliza únicamente como alternativa de desarrollo y pruebas. MongoDB continúa siendo la base de datos principal del proyecto y la utilizada para cumplir el requisito de persistencia.
+SQLite se utiliza únicamente como alternativa de desarrollo y pruebas. MongoDB continúa siendo la base de datos principal prevista para cumplir el requisito de persistencia. Las migraciones de las aplicaciones de negocio están deshabilitadas en la configuración SQLite; `--run-syncdb` crea tablas faltantes, pero no actualiza las columnas de tablas existentes. Si se reutiliza una base SQLite anterior a los cambios de usuarios, respaldarla y preparar una nueva base local de prueba o actualizar su esquema de manera controlada.
 
 ### 5.7 Carga de datos de prueba
 
@@ -683,27 +753,40 @@ Esta opción debe utilizarse únicamente cuando se desea reiniciar los datos de 
 
 ### 5.8 Ejecución del sistema
 
+Antes de iniciar el servidor por primera vez, y después de preparar la base de datos seleccionada, crear los grupos del ERP y una cuenta de superusuario:
+
+```bash
+python manage.py crear_roles
+python manage.py createsuperuser
+```
+
+El comando `crear_roles` registra los seis grupos del sistema. `createsuperuser` permite crear la cuenta inicial con acceso completo. No se deben publicar las contraseñas ni las credenciales de conexión.
+
 Para iniciar el servidor de desarrollo:
 
 ```bash
 python manage.py runserver
 ```
 
-Una vez iniciado, acceder desde el navegador a:
+Una vez iniciado, acceder desde el navegador a la siguiente dirección. El sistema solicitará iniciar sesión con una cuenta activa:
 
 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
+
+Ingresar con el superusuario y utilizar la opción **Gestión de usuarios** para crear las cuentas del personal, asignar sus roles y, cuando corresponda, vincular una cuenta con un mecánico existente. Los registros de ejemplo pueden cargarse previamente mediante `cargar_datos`.
 
 Para detener el servidor, utilizar `Ctrl + C` en la terminal.
 
 ### 5.9 Pruebas automáticas
 
-El proyecto incluye pruebas automáticas para verificar las principales reglas de negocio y la integración entre los módulos.
+El proyecto incluye pruebas automáticas para verificar las principales reglas de negocio y la integración entre los módulos. Para repetir las pruebas locales sin utilizar la base compartida, seleccionar SQLite explícitamente. En PowerShell:
 
-Para ejecutarlas:
-
-```bash
+```powershell
+$env:DB_ENGINE="sqlite"
+python manage.py check
 python manage.py test
 ```
+
+En CMD se utiliza `set DB_ENGINE=sqlite`; en macOS o Linux, `export DB_ENGINE=sqlite`.
 
 ### 5.10 Estructura del proyecto
 
@@ -715,6 +798,7 @@ proyecto-final-erp/
 ├── inventario/
 ├── facturacion/
 ├── gerencia/
+├── mongo_migrations/
 ├── templates/
 ├── static/
 ├── .env.example
@@ -728,7 +812,8 @@ proyecto-final-erp/
 | Directorio o archivo | Descripción |
 | --- | --- |
 | docs/ | Diagramas y recursos gráficos del proyecto. |
-| erp/ | Configuración general del sistema y rutas principales. |
+| erp/ | Configuración general, rutas, autenticación, roles y gestión de usuarios. |
+| mongo_migrations/ | Migraciones adaptadas para los modelos de autenticación y administración de Django en MongoDB. |
 | servicios/ | Clientes, vehículos, mecánicos y órdenes de trabajo. |
 | inventario/ | Repuestos, proveedores, compras y movimientos de inventario. |
 | facturacion/ | Generación de facturas y registro de pagos. |
@@ -789,14 +874,14 @@ Las órdenes de trabajo corresponden a las últimas cuatro semanas y la mayoría
 
 **Procedimiento:**
 
-1. Abrir una nueva orden de trabajo.
-2. Seleccionar un vehículo y asignar un mecánico.
-3. Agregar el repuesto `R001 - Aceite de motor`.
+1. Iniciar sesión como recepcionista y abrir una nueva orden de trabajo.
+2. Seleccionar un vehículo y asignar un mecánico con cuenta vinculada.
+3. Iniciar sesión como el mecánico asignado y agregar el repuesto `R001 - Aceite de motor`.
 4. Ingresar una cantidad de 2 unidades.
 5. Verificar la actualización del inventario y el movimiento de salida.
 6. Registrar un valor de $15,00 por mano de obra.
 7. Finalizar la orden de trabajo.
-8. Generar la factura correspondiente.
+8. Iniciar sesión como cajero, generar la factura correspondiente y registrar el pago.
 
 **Resultado esperado:**
 
@@ -820,7 +905,7 @@ La información generada también debe reflejarse en los indicadores gerenciales
 
 **Procedimiento:**
 
-1. Seleccionar una orden de trabajo abierta.
+1. Iniciar sesión como mecánico y seleccionar una orden de trabajo abierta que tenga asignada.
 2. Seleccionar el repuesto `R001 - Aceite de motor`.
 3. Ingresar una cantidad de 999 unidades.
 4. Intentar agregar el repuesto a la orden.
@@ -838,7 +923,7 @@ El sistema muestra un mensaje indicando que no existe suficiente stock para real
 
 **Objetivo:** comprobar que el sistema permita comparar proveedores y generar recomendaciones de compra según diferentes condiciones.
 
-Para realizar la prueba se utilizan los siguientes parámetros:
+Para realizar la prueba, iniciar sesión como gerente o administrador y utilizar los siguientes parámetros:
 
 | Parámetro | Valor |
 | --- | --- |
@@ -877,7 +962,24 @@ Para ejecutar las pruebas:
 python manage.py test
 ```
 
-Los resultados definitivos de las pruebas se verificarán antes de la entrega del proyecto.
+**Resultado obtenido el 6 de diciembre de 2026:** se ejecutó `python manage.py check` sin errores y las 17 pruebas automáticas existentes finalizaron correctamente utilizando SQLite.
+
+### 6.6 Prueba manual de integración y acceso por roles
+
+Durante las pruebas locales se crearon cuentas de los seis roles y se verificaron diferentes operaciones. El mecánico registró cuatro unidades del repuesto R003 (pastillas de freno delanteras) en la orden 74 y finalizó la reparación. Posteriormente, el cajero generó la factura y registró el pago mediante transferencia.
+
+| Concepto | Resultado observado |
+| --- | ---: |
+| Repuestos utilizados | $128,00 |
+| Mano de obra | $20,00 |
+| Subtotal | $148,00 |
+| IVA (15 %) | $22,20 |
+| Total pagado | **$170,20** |
+| Stock resultante de R003 tras la reparación | 4 unidades |
+
+También se comprobó la visualización de órdenes asignadas al mecánico y la denegación de acceso del recepcionista a módulos no autorizados. Después de estas pruebas se ajustaron los permisos para reservar el MIS, DSS y las compras a gerencia y administración; las 17 pruebas existentes volvieron a pasar.
+
+**Pendiente de verificación:** acceso del bodeguero y gerente después del último ajuste, pruebas directas de rutas y solicitudes POST, protección de cuentas administrativas inactivas, validación de la compra recomendada y compatibilidad con MongoDB. No se ha ejecutado una compra nueva para comprobar el último cambio de permisos.
 
 ---
 
@@ -887,7 +989,7 @@ Los resultados definitivos de las pruebas se verificarán antes de la entrega de
 
 | Integrante | Rol | Tareas asignadas | Aporte realizado | Evidencia |
 | --- | --- | --- | --- | --- |
-| Diego Terán | | | | |
+| Diego Terán | Desarrollo y documentación | Modelado BPMN, documentación, mejoras del DSS, gestión de mecánicos y control de acceso. | Corrección de recomendaciones con stock suficiente, asignación y reasignación de mecánicos, autenticación, gestión de usuarios y seis roles. | [PR #1](https://github.com/porchlat/proyecto-final-erp/pull/1) · [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/) |
 | Carlos Chalparizan | | | | |
 | Dario Franco | | | | |
 
@@ -900,4 +1002,15 @@ El historial del repositorio permite consultar los cambios realizados, sus fecha
 - [Repositorio del proyecto](https://github.com/porchlat/proyecto-final-erp)
 - [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/)
 
-La distribución definitiva de responsabilidades, los aportes individuales y sus respectivas evidencias se completarán al finalizar el desarrollo del proyecto.
+### 7.3 Registro de mejoras integradas
+
+| Commit | Aporte |
+| --- | --- |
+| [`09c98d3`](https://github.com/porchlat/proyecto-final-erp/commit/09c98d3) | Corrección del DSS cuando existe stock suficiente. |
+| [`730e55f`](https://github.com/porchlat/proyecto-final-erp/commit/730e55f) | Asignación y reasignación de mecánicos en órdenes abiertas. |
+| [`ab91e93`](https://github.com/porchlat/proyecto-final-erp/commit/ab91e93) | Autenticación y protección de accesos. |
+| [`82a21ab`](https://github.com/porchlat/proyecto-final-erp/commit/82a21ab) | Gestión de usuarios y control de acceso por roles. |
+
+Los cuatro commits fueron integrados en `main` mediante el [Pull Request #1](https://github.com/porchlat/proyecto-final-erp/pull/1). La integración del código no implica que todas las funcionalidades hayan sido validadas en MongoDB.
+
+Los aportes individuales y las evidencias de los demás integrantes se completarán con la información correspondiente a su trabajo.
