@@ -12,6 +12,7 @@ RECEPCIONISTA = "Recepcionista"
 MECANICO = "Mecánico"
 BODEGUERO = "Bodeguero"
 CAJERO = "Cajero"
+CLIENTE = "Cliente"
 
 ROLES = [
     ADMINISTRADOR,
@@ -20,7 +21,11 @@ ROLES = [
     MECANICO,
     BODEGUERO,
     CAJERO,
+    CLIENTE,
 ]
+
+# Roles del personal del taller (todos menos el cliente).
+ROLES_PERSONAL = [rol for rol in ROLES if rol != CLIENTE]
 
 
 def tiene_rol(usuario, *roles):
@@ -32,6 +37,17 @@ def tiene_rol(usuario, *roles):
         return True
 
     return usuario.groups.filter(name__in=roles).exists()
+
+
+def cliente_de(usuario):
+    # Devuelve el cliente vinculado a una cuenta con rol Cliente, o None.
+    if not usuario.is_authenticated or not usuario.is_active:
+        return None
+
+    if not usuario.groups.filter(name=CLIENTE).exists():
+        return None
+
+    return getattr(usuario, "perfil_cliente", None)
 
 
 def roles_requeridos(*roles):

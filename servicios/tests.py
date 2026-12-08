@@ -338,3 +338,214 @@ class AutenticacionTests(TestCase):
         self.assertTrue(
             respuesta.url.startswith(reverse("admin:login"))
         )
+
+
+class ClientePortalTests(TestCase):
+    """Registro de clientes, portal "Mis vehículos" y permisos del rol Cliente."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group
+
+        from erp.roles import CLIENTE
+
+        self.grupo_cliente, _ = Group.objects.get_or_create(name=CLIENTE)
+
+        self.maria = Cliente.objects.create(
+            identificacion="1712345678",
+            nombre="María Fernanda López",
+            telefono="0991234567"
+        )
+        self.auto_maria = Vehiculo.objects.create(
+            placa="PBA1234", marca="Chevrolet", modelo="Aveo", anio=2016, cliente=self.maria
+        )
+
+        self.carlos = Cliente.objects.create(identificacion="1723456789", nombre="Carlos Mendoza")
+        self.auto_carlos = Vehiculo.objects.create(
+            placa="PCD5678", marca="Kia", modelo="Sportage", anio=2020, cliente=self.carlos
+        )
+
+        self.mecanico = Mecanico.objects.create(nombre="Luis Guamán", especialidad="Motor")
+        self.producto = Producto.objects.create(
+            codigo="R003", nombre="Pastillas de freno", precio_venta=Decimal("32.00"), stock=10, stock_minimo=2
+        )
+
+    def _cuenta(self, cliente, username):
+        usuario = get_user_model().objects.create_user(username=username, password="PruebaTemporal2026!")
+        usuario.groups.add(self.grupo_cliente)
+        cliente.usuario = usuario
+        cliente.save()
+        return usuario
+
+    def _datos_registro(self, **cambios):
+        datos = {
+            "identificacion": "1755555555",
+            "nombre": "Rosa Quishpe",
+            "telefono": "",
+            "username": "rosa",
+            "password": "AutoTaller-2026",
+            "confirmar_password": "AutoTaller-2026",
+        }
+        datos.update(cambios)
+        return datos
+
+    def test_registro_es_publico_y_aparece_en_el_login(self):
+        self.assertEqual(self.client.get(reverse("registro")).status_code, 200)
+        self.assertContains(self.client.get(reverse("login")), reverse("registro"))
+
+    def test_registro_nuevo_cliente_crea_cuenta_e_inicia_sesion(self):
+        respuesta = self.client.post(reverse("registro"), self._datos_registro())
+
+        self.assertRedirects(respuesta, reverse("mis_vehiculos"))
+        cliente = Cliente.objects.get(identificacion="1755555555")
+        self.assertEqual(cliente.usuario.username, "rosa")
+        self.assertTrue(cliente.usuario.groups.filter(name="Cliente").exists())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), cliente.usuario.pk)
+
+    def test_registro_con_cedula_existente_vincula_sus_vehiculos(self):
+        respuesta = self.client.post(
+            reverse("registro"),
+            self._datos_registro(identificacion="1712345678", telefono="0991234567", username="mafer"),
+            follow=True,
+        )
+
+        self.maria.refresh_from_db()
+        self.assertEqual(self.maria.usuario.username, "mafer")
+        self.assertEqual(Cliente.objects.filter(identificacion="1712345678").count(), 1)
+        self.assertContains(respuesta, "PBA1234")
+        self.assertNotContains(respuesta, "PCD5678")
+
+    def test_registro_con_cedula_existente_exige_el_telefono_registrado(self):
+        respuesta = self.client.post(
+            reverse("registro"),
+            self._datos_registro(identificacion="1712345678", telefono="0000000000", username="intruso"),
+        )
+
+        self.assertContains(respuesta, "escribe el teléfono que diste en la recepción")
+        self.maria.refresh_from_db()
+        self.assertIsNone(self.maria.usuario)
+
+    def test_no_se_crea_una_segunda_cuenta_para_la_misma_cedula(self):
+        self._cuenta(self.maria, "maria")
+
+        respuesta = self.client.post(
+            reverse("registro"),
+            self._datos_registro(identificacion="1712345678", telefono="0991234567", username="otra"),
+        )
+
+        self.assertContains(respuesta, "Ya existe una cuenta para esta cédula o RUC")
+        self.assertFalse(get_user_model().objects.filter(username="otra").exists())
+
+    def test_registro_valida_cedula_y_contrasenas(self):
+        respuesta = self.client.post(
+            reverse("registro"),
+            self._datos_registro(identificacion="12345", confirmar_password="OtraClave-2026"),
+        )
+
+        self.assertContains(respuesta, "10 dígitos y el RUC 13 dígitos")
+        self.assertContains(respuesta, "Las contraseñas no coinciden.")
+        self.assertFalse(get_user_model().objects.filter(username="rosa").exists())
+
+    def test_cliente_va_directo_a_su_portal_al_iniciar_sesion(self):
+        self._cuenta(self.maria, "maria")
+
+        respuesta = self.client.post(
+            reverse("login"), {"username": "maria", "password": "PruebaTemporal2026!"}, follow=True
+        )
+
+        self.assertRedirects(respuesta, reverse("mis_vehiculos"))
+
+    def test_portal_muestra_estado_listo_para_retirar_y_factura(self):
+        self._cuenta(self.maria, "maria")
+        orden = crear_orden(self.auto_maria, "Cambio de pastillas", self.mecanico)
+        agregar_repuesto(orden, self.producto, 2)
+        finalizar_orden(orden, Decimal("35.00"))
+        factura = facturar(orden)
+
+        self.client.login(username="maria", password="PruebaTemporal2026!")
+        respuesta = self.client.get(reverse("mis_vehiculos"))
+
+        self.assertContains(respuesta, "listo para retirar")
+        self.assertContains(respuesta, "Pastillas de freno")
+        self.assertContains(respuesta, factura.numero)
+        self.assertContains(respuesta, str(factura.total).replace(".", ","))  # formato es-EC
+
+    def test_portal_muestra_en_reparacion_y_solo_sus_vehiculos(self):
+        self._cuenta(self.carlos, "carlos")
+        crear_orden(self.auto_carlos, "Afinamiento", self.mecanico)
+        crear_orden(self.auto_maria, "Trabajo de otra persona", self.mecanico)
+
+        self.client.login(username="carlos", password="PruebaTemporal2026!")
+        respuesta = self.client.get(reverse("mis_vehiculos"))
+
+        self.assertContains(respuesta, "está en reparación")
+        self.assertContains(respuesta, "PCD5678")
+        self.assertNotContains(respuesta, "PBA1234")
+        self.assertNotContains(respuesta, "Trabajo de otra persona")
+
+    def test_cliente_no_entra_a_pantallas_internas(self):
+        self._cuenta(self.maria, "maria")
+        orden = crear_orden(self.auto_maria, "Cambio de aceite", self.mecanico)
+        self.client.login(username="maria", password="PruebaTemporal2026!")
+
+        rutas = [
+            reverse("servicios:ordenes"),
+            reverse("servicios:orden_detalle", args=[orden.pk]),
+            reverse("servicios:clientes"),
+            reverse("inventario:productos"),
+            reverse("facturacion:facturas"),
+            reverse("gerencia:panel"),
+            reverse("usuarios"),
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(ruta).status_code, 403)
+
+    def test_personal_sin_cliente_vinculado_no_ve_el_portal(self):
+        empleado = get_user_model().objects.create_user(username="empleado", password="PruebaTemporal2026!")
+        self.client.force_login(empleado)
+
+        self.assertEqual(self.client.get(reverse("mis_vehiculos")).status_code, 403)
+
+    def test_administrador_crea_cuenta_de_cliente_vinculada(self):
+        admin = get_user_model().objects.create_superuser(username="jefe", password="PruebaTemporal2026!")
+        self.client.force_login(admin)
+
+        respuesta = self.client.post(
+            reverse("usuario_nuevo"),
+            {
+                "username": "cmendoza",
+                "first_name": "Carlos",
+                "last_name": "Mendoza",
+                "email": "",
+                "rol": "Cliente",
+                "cliente": self.carlos.pk,
+                "password": "AutoTaller-2026",
+                "confirmar_password": "AutoTaller-2026",
+                "activo": "on",
+            },
+        )
+
+        self.assertRedirects(respuesta, reverse("usuarios"))
+        self.carlos.refresh_from_db()
+        self.assertEqual(self.carlos.usuario.username, "cmendoza")
+
+    def test_rol_cliente_exige_elegir_el_cliente(self):
+        admin = get_user_model().objects.create_superuser(username="jefe", password="PruebaTemporal2026!")
+        self.client.force_login(admin)
+
+        respuesta = self.client.post(
+            reverse("usuario_nuevo"),
+            {
+                "username": "sincliente",
+                "first_name": "Sin",
+                "last_name": "Cliente",
+                "rol": "Cliente",
+                "password": "AutoTaller-2026",
+                "confirmar_password": "AutoTaller-2026",
+                "activo": "on",
+            },
+        )
+
+        self.assertContains(respuesta, "Debe seleccionar el cliente correspondiente.")
+        self.assertFalse(get_user_model().objects.filter(username="sincliente").exists())

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mis vehículos{% endblock %}
+
+{% block contenido %}
+
+<h1 class="h3 mb-1">Hola, {{ cliente.nombre }}</h1>
+
+<p class="text-muted mb-4">
+  Aquí ves el estado de tus vehículos en el taller.
+  La información se actualiza cada vez que entras o recargas la página.
+</p>
+
+{% for item in vehiculos %}
+
+<section class="card shadow-sm mb-4" aria-labelledby="vehiculo-{{ forloop.counter }}">
+
+  <div class="card-header bg-white">
+    <h2 class="h5 mb-0" id="vehiculo-{{ forloop.counter }}">
+      {{ item.vehiculo.marca }} {{ item.vehiculo.modelo }}
+      <span class="text-muted fw-normal">· {{ item.vehiculo.anio }} · placa {{ item.vehiculo.placa }}</span>
+    </h2>
+  </div>
+
+  <div class="card-body">
+
+    {% if item.actual %}
+    {% with a=item.actual %}
+
+      {% if a.paso == 4 %}
+        <div class="alert alert-success mb-3" role="status">
+          <strong>¡Tu vehículo está listo para retirar!</strong>
+          {% if a.factura and a.factura.estado == "PENDIENTE" %}
+            Acércate a caja para pagar la factura {{ a.factura.numero }}
+            por <strong>${{ a.factura.total }}</strong> y retirarlo.
+          {% endif %}
+        </div>
+      {% elif a.paso == 3 %}
+        <div class="alert alert-info mb-3" role="status">
+          <strong>La reparación terminó.</strong>
+          Estamos preparando tu factura; en breve podrás retirarlo.
+        </div>
+      {% elif a.paso == 2 %}
+        <div class="alert alert-warning mb-3" role="status">
+          <strong>Tu vehículo está en reparación.</strong>
+          {% if a.orden.mecanico %}Lo atiende {{ a.orden.mecanico.nombre }}.{% endif %}
+        </div>
+      {% else %}
+        <div class="alert alert-secondary mb-3" role="status">
+          <strong>Recibimos tu vehículo.</strong>
+          Pronto un mecánico empezará el trabajo.
+        </div>
+      {% endif %}
+
+      <p class="mb-2">
+        <span class="text-muted">Trabajo solicitado (OT {{ a.orden.pk }}):</span>
+        {{ a.orden.descripcion }}
+        <br>
+        <span class="text-muted">Ingresó el</span> {{ a.orden.fecha_ingreso|date:"d/m/Y H:i" }}
+      </p>
+
+      <ol class="list-unstyled row g-2 my-3" aria-label="Avance de la reparación: paso {{ a.paso }} de 4, {{ a.nombre_paso }}">
+        {% for p in a.pasos %}
+        <li class="col-6 col-md-3">
+          <div class="border rounded p-2 h-100 text-center {% if p.numero == a.paso %}border-primary border-2 bg-primary-subtle{% elif p.hecho %}bg-success-subtle{% else %}bg-light text-muted{% endif %}"
+               {% if p.numero == a.paso %}aria-current="step"{% endif %}>
+            <div class="fw-bold">
+              {% if p.hecho and p.numero != a.paso %}✓{% else %}{{ p.numero }}{% endif %}
+            </div>
+            <div class="small">{{ p.nombre }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+
+      <h3 class="h6 mt-4">Repuestos usados</h3>
+
+      {% if a.repuestos %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr><th>Repuesto</th><th class="text-end">Cantidad</th><th class="text-end">Precio</th><th class="text-end">Subtotal</th></tr>
+          </thead>
+          <tbody>
+            {% for r in a.repuestos %}
+            <tr>
+              <td>{{ r.producto.nombre }}</td>
+              <td class="text-end">{{ r.cantidad }}</td>
+              <td class="text-end">${{ r.precio_unitario }}</td>
+              <td class="text-end">${{ r.subtotal }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="text-muted small">Todavía no se han usado repuestos.</p>
+      {% endif %}
+
+      {% if a.factura %}
+        <h3 class="h6 mt-3">Factura {{ a.factura.numero }}</h3>
+        <dl class="row small mb-0">
+          <dt class="col-6 col-md-3">Repuestos</dt><dd class="col-6 col-md-9">${{ a.factura.repuestos }}</dd>
+          <dt class="col-6 col-md-3">Mano de obra</dt><dd class="col-6 col-md-9">${{ a.factura.mano_obra }}</dd>
+          <dt class="col-6 col-md-3">IVA</dt><dd class="col-6 col-md-9">${{ a.factura.iva }}</dd>
+          <dt class="col-6 col-md-3">Total</dt><dd class="col-6 col-md-9 fw-bold">${{ a.factura.total }} · {{ a.factura.get_estado_display }}</dd>
+        </dl>
+      {% elif a.paso == 3 %}
+        <p class="small mb-0"><span class="text-muted">Valor estimado antes de IVA:</span> ${{ a.orden.subtotal }}</p>
+      {% endif %}
+
+    {% endwith %}
+    {% else %}
+      <p class="mb-0 text-muted">Este vehículo no tiene trabajos en curso en el taller.</p>
+    {% endif %}
+
+    {% if item.historial %}
+    <details class="mt-4">
+      <summary>Historial de servicios ({{ item.historial|length }})</summary>
+      <div class="table-responsive mt-2">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr><th>Fecha</th><th>Trabajo</th><th class="text-end">Total</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            {% for o in item.historial %}
+            <tr>
+              <td>{{ o.fecha_ingreso|date:"d/m/Y" }}</td>
+              <td>{{ o.descripcion }}</td>
+              <td class="text-end">{% if o.factura %}${{ o.factura.total }}{% else %}—{% endif %}</td>
+              <td>{% if o.factura %}{{ o.factura.get_estado_display }}{% else %}{{ o.get_estado_display }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% endif %}
+
+  </div>
+
+</section>
+
+{% empty %}
+
+<div class="alert alert-info">
+  Aún no tienes vehículos registrados en el taller. Cuando dejes tu vehículo,
+  la recepción lo registrará con tu cédula o RUC ({{ cliente.identificacion }})
+  y aparecerá aquí.
+</div>
+
+{% endfor %}
+
+{% endblock %}

@@ -10,6 +10,15 @@ class Cliente(models.Model):
     nombre = models.CharField(max_length=120)
     telefono = models.CharField("teléfono", max_length=15, blank=True)
 
+    # Cuenta con la que el cliente consulta el estado de sus vehículos.
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="perfil_cliente"
+    )
+
     class Meta:
         ordering = ["nombre"]
 

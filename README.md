@@ -70,8 +70,9 @@ El sistema busca integrar estas actividades para facilitar el intercambio de inf
 | Reportes gerenciales (MIS) | Gerencia | Consulta de indicadores de facturación e inventario para conocer el estado del negocio. |
 | Apoyo a decisiones (DSS) | Gerencia | Comparación de proveedores, simulación de escenarios y generación de compras recomendadas. |
 | Gestión de usuarios | Administración | Inicio y cierre de sesión, creación, edición y desactivación de cuentas, asignación de roles y control de acceso. |
+| Portal del cliente | Clientes del taller | Registro público de la cuenta del cliente y consulta de sus vehículos: estado de la reparación, repuestos usados, factura e historial. |
 
-**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente participa en el proceso del taller, pero todavía no dispone de una cuenta propia ni de un portal de autoservicio. Las funcionalidades de autenticación y roles se encuentran implementadas y se han realizado pruebas locales con SQLite; su funcionamiento con MongoDB todavía debe verificarse.
+**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente puede crear su propia cuenta en `/registro/` (o el administrador puede creársela) y consultar en el portal **Mis vehículos** si su auto ya está listo para retirar. Las funcionalidades de autenticación y roles se encuentran implementadas y se han realizado pruebas locales con SQLite; su funcionamiento con MongoDB todavía debe verificarse.
 
 ### 1.3 Sistema de procesamiento de transacciones (TPS)
 
@@ -186,8 +187,9 @@ Los actores representan a las personas que intervienen en los procesos del talle
 | Mecánico | Consulta de sus propias órdenes, registro de repuestos, mano de obra y finalización de reparaciones; consulta de stock. |
 | Bodeguero | Registro de nuevos repuestos, consulta de existencias, movimientos e historial de compras. No registra compras ni accede al MIS o DSS. |
 | Cajero | Consulta de órdenes, generación de facturas y registro de pagos. |
+| Cliente | Solo su portal **Mis vehículos**: estado de la orden actual en cuatro pasos (Recibido → En reparación → Reparación terminada → Listo para retirar), repuestos usados, factura e historial. Nunca ve vehículos de otros clientes ni las pantallas internas del ERP. |
 
-El sistema adapta los menús y accesos rápidos al rol del usuario y restringe las operaciones desde las vistas de Django. La gestión de usuarios permite crear, editar y desactivar cuentas, así como vincular las cuentas de los mecánicos con su registro en el taller. Las pruebas exhaustivas de permisos y seguridad siguen pendientes.
+El sistema adapta los menús y accesos rápidos al rol del usuario y restringe las operaciones desde las vistas de Django. La gestión de usuarios permite crear, editar y desactivar cuentas, así como vincular las cuentas de los mecánicos y de los clientes con su registro en el taller. Las pruebas exhaustivas de permisos y seguridad siguen pendientes.
 
 ### 2.3 Integración del sistema ERP
 
@@ -751,6 +753,15 @@ python manage.py cargar_datos --reset
 
 Esta opción debe utilizarse únicamente cuando se desea reiniciar los datos de prueba y se ha comprobado que no se eliminará información necesaria para otros integrantes del equipo.
 
+La carga también deja listas dos cuentas de demostración del portal del cliente (solo para pruebas locales):
+
+| Usuario | Contraseña | Cliente | Qué se ve en el portal |
+| --- | --- | --- | --- |
+| `maria` | `cliente123` | María Fernanda López | Chevrolet Aveo **listo para retirar**, con la factura pendiente de pago. |
+| `carlos` | `cliente123` | Carlos Mendoza | Kia Sportage **en reparación** con el mecánico asignado y los repuestos usados. |
+
+Un cliente nuevo puede crear su cuenta desde el enlace **Crea tu cuenta** de la pantalla de inicio de sesión (`/registro/`). Si su cédula o RUC ya está registrado en el taller, debe escribir el teléfono que dio en la recepción; así la cuenta se vincula con sus vehículos y nadie puede apropiarse de los de otra persona.
+
 ### 5.8 Ejecución del sistema
 
 Antes de iniciar el servidor por primera vez, y después de preparar la base de datos seleccionada, crear los grupos del ERP y una cuenta de superusuario:
@@ -760,7 +771,7 @@ python manage.py crear_roles
 python manage.py createsuperuser
 ```
 
-El comando `crear_roles` registra los seis grupos del sistema. `createsuperuser` permite crear la cuenta inicial con acceso completo. No se deben publicar las contraseñas ni las credenciales de conexión.
+El comando `crear_roles` registra los siete grupos del sistema (seis del personal y el de clientes). `createsuperuser` permite crear la cuenta inicial con acceso completo. No se deben publicar las contraseñas ni las credenciales de conexión.
 
 Para iniciar el servidor de desarrollo:
 
@@ -955,6 +966,9 @@ El proyecto incluye pruebas automáticas en el archivo [servicios/tests.py](serv
 | Facturación | Cálculo del IVA y prevención de facturas duplicadas. |
 | Indicadores MIS | Actualización de los indicadores mediante las transacciones registradas. |
 | Recomendaciones DSS | Selección de proveedores y comparación de escenarios. |
+| Registro del cliente | Cuenta nueva, vinculación de una cédula existente (con su teléfono), rechazo de una segunda cuenta y validación de cédula/RUC y contraseñas. |
+| Portal del cliente | Estado "listo para retirar" y "en reparación", factura, y que el cliente solo vea sus propios vehículos. |
+| Permisos del cliente | Respuesta 403 en las pantallas internas, ingreso directo al portal y creación de cuentas de cliente por el administrador. |
 
 Para ejecutar las pruebas:
 
@@ -963,6 +977,8 @@ python manage.py test
 ```
 
 **Resultado obtenido el 6 de diciembre de 2026:** se ejecutó `python manage.py check` sin errores y las 17 pruebas automáticas existentes finalizaron correctamente utilizando SQLite.
+
+**Resultado obtenido el 8 de diciembre de 2026:** con el portal del cliente, las 30 pruebas automáticas finalizan correctamente con SQLite, y `makemigrations --check` confirma que las migraciones de MongoDB coinciden con los modelos.
 
 ### 6.6 Prueba manual de integración y acceso por roles
 

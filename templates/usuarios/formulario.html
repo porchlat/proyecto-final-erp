@@ -111,6 +111,27 @@
 
             </div>
 
+            <div class="col-md-6" id="campo-cliente">
+
+              <label class="form-label"
+                     for="{{ form.cliente.id_for_label }}">
+                {{ form.cliente.label }}
+              </label>
+
+              {{ form.cliente }}
+
+              <div class="form-text">
+                Vincula la cuenta con un cliente registrado para que vea sus vehículos.
+              </div>
+
+              {% for error in form.cliente.errors %}
+                <div class="small text-dark">
+                  {{ error }}
+                </div>
+              {% endfor %}
+
+            </div>
+
           </div>
 
           <hr class="my-4">
@@ -212,6 +233,8 @@
   const rol = document.getElementById("id_rol");
   const campoMecanico = document.getElementById("campo-mecanico");
   const mecanico = document.getElementById("id_mecanico");
+  const campoCliente = document.getElementById("campo-cliente");
+  const cliente = document.getElementById("id_cliente");
 
   function actualizarFormulario() {
 
@@ -223,6 +246,17 @@
 
       campoMecanico.style.display = "none";
       mecanico.value = "";
+
+    }
+
+    if (rol.value === "Cliente") {
+
+      campoCliente.style.display = "";
+
+    } else {
+
+      campoCliente.style.display = "none";
+      cliente.value = "";
 
     }
 

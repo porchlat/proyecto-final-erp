@@ -32,6 +32,15 @@
 
         <ul class="navbar-nav me-auto">
 
+          {% if user|tiene_roles:"Cliente" and user.perfil_cliente %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'mis_vehiculos' %}active{% endif %}"
+               href="{% url 'mis_vehiculos' %}">
+              Mis vehículos
+            </a>
+          </li>
+          {% endif %}
+
           {% if user|tiene_roles:"Administrador,Gerente,Recepcionista" %}
 
           <li class="nav-item dropdown">

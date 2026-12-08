@@ -5,6 +5,7 @@ from django.urls import include, path
 
 from gerencia import views as gerencia_views
 from erp import usuarios_views
+from servicios import views as servicios_views
 
 
 urlpatterns = [
@@ -23,6 +24,19 @@ urlpatterns = [
         "logout/",
         auth_views.LogoutView.as_view(),
         name="logout"
+    ),
+
+    # Registro público de clientes y su portal.
+    path(
+        "registro/",
+        usuarios_views.registro_cliente,
+        name="registro"
+    ),
+
+    path(
+        "mis-vehiculos/",
+        servicios_views.mis_vehiculos,
+        name="mis_vehiculos"
     ),
 
     # Gestión de usuarios.
