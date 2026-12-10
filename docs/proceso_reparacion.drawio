@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net">
   <diagram name="Proceso de reparación y facturación" id="autocore-v2">
-    <mxGraphModel dx="2208" dy="1371" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4000" pageHeight="1450" math="0" shadow="0">
+    <mxGraphModel dx="3926" dy="2437" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4000" pageHeight="1450" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -125,7 +125,7 @@
         <mxCell id="recordpay" parent="erp" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#EAF3FF;strokeColor=#245991;strokeWidth=1.6;fontColor=#172B40;fontSize=15;spacing=5;" value="Registrar pago" vertex="1">
           <mxGeometry height="70" width="170" x="3328" y="65" as="geometry" />
         </mxCell>
-        <mxCell id="bod" parent="shop" style="swimlane;horizontal=0;startSize=125;html=1;rounded=0;fillColor=#E1EDFA;swimlaneFillColor=#F5F9FE;strokeColor=#A7B9CE;fontColor=#163B73;fontStyle=1;fontSize=15;" value="Bodega / Compras" vertex="1">
+        <mxCell id="bod" parent="shop" style="swimlane;horizontal=0;startSize=125;html=1;rounded=0;fillColor=#E1EDFA;swimlaneFillColor=#F5F9FE;strokeColor=#A7B9CE;fontColor=#163B73;fontStyle=1;fontSize=15;" value="Gerencia / Compras" vertex="1">
           <mxGeometry height="230" width="3858" x="42" y="620" as="geometry" />
         </mxCell>
         <mxCell id="urgent" parent="bod" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#EAF3FF;strokeColor=#245991;strokeWidth=1.6;fontColor=#172B40;fontSize=15;spacing=5;" value="Evaluar proveedores (DSS)" vertex="1">
@@ -417,7 +417,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="note" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#163B73;fontSize=15;align=left;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;Las ramas de reparación y revisión preventiva terminan de forma independiente. La compra representa mercadería recibida; los permisos de usuario aún no forman parte del modelo.&lt;/font&gt;" vertex="1">
+        <mxCell id="note" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#163B73;fontSize=15;align=left;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;Las ramas de reparación y revisión preventiva terminan de forma independiente. La compra representa mercadería recibida; El acceso a las operaciones del ERP se controla mediante los roles asignados a cada usuario.&lt;/font&gt;" vertex="1">
           <mxGeometry height="35" width="3800" x="70" y="1370" as="geometry" />
         </mxCell>
         <mxCell id="kYNiv2znifGzEmoXc5bE-2" edge="1" parent="1" source="deliver" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;strokeWidth=1.7;dashed=1;dashPattern=8 8;endArrow=open;endFill=0;startArrow=oval;startFill=0;" target="car">
