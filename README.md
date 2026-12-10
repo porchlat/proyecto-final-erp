@@ -289,6 +289,8 @@ El diagrama está dividido en dos participantes principales: el cliente y el tal
 
 Las actividades de evaluación de proveedores mediante el DSS y el registro de compras corresponden al gerente o administrador. El inicio de sesión y los permisos según el rol son condiciones de acceso al ERP.
 
+### 3.4 Decisiones del proceso
+
 Durante el proceso se utilizan compuertas exclusivas para determinar el flujo que debe seguirse según las condiciones de cada operación.
 
 | Decisión | Finalidad |
