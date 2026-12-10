@@ -72,7 +72,7 @@ El sistema busca integrar estas actividades para facilitar el intercambio de inf
 | Gestión de usuarios | Administración | Inicio y cierre de sesión, creación, edición y desactivación de cuentas, asignación de roles y control de acceso. |
 | Portal del cliente | Clientes del taller | Registro público de la cuenta del cliente y consulta de sus vehículos: estado de la reparación, repuestos usados, factura e historial. |
 
-**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente puede crear su propia cuenta en `/registro/` (o el administrador puede creársela) y consultar en el portal **Mis vehículos** si su auto ya está listo para retirar. Las funcionalidades de autenticación y roles se encuentran implementadas y se han realizado pruebas locales con SQLite; su funcionamiento con MongoDB todavía debe verificarse.
+**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente puede crear su propia cuenta en `/registro/` (o el administrador puede creársela) y consultar en el portal **Mis vehículos** si su auto ya está listo para retirar. Las funcionalidades de autenticación y roles funcionan con MongoDB Atlas (verificado el 10 de diciembre de 2026) y con SQLite para pruebas locales.
 
 ### 1.3 Sistema de procesamiento de transacciones (TPS)
 
@@ -590,7 +590,7 @@ La autenticación utiliza los modelos de Django. La adaptación de sus migracion
 | [erp/usuarios_forms.py](erp/usuarios_forms.py) | Formularios y validaciones de cuentas. |
 | [erp/usuarios_views.py](erp/usuarios_views.py) | Creación, edición, desactivación y asignación de roles. |
 
-La compatibilidad de las nuevas migraciones y operaciones de autenticación con MongoDB se encuentra pendiente de verificación.
+Las migraciones y las operaciones de autenticación se aplicaron y verificaron en MongoDB Atlas el 10 de diciembre de 2026 (base `autocore_erp`).
 
 ---
 
@@ -704,7 +704,9 @@ Una vez confirmada la configuración y compatibilidad, ejecutar:
 python manage.py migrate
 ```
 
-La autenticación se ha probado localmente con SQLite, pero las migraciones específicas de MongoDB no se ejecutaron en esas pruebas; su funcionamiento todavía no se ha confirmado.
+El 10 de diciembre de 2026 se ejecutaron `migrate`, `crear_roles` y `cargar_datos --reset` sobre MongoDB Atlas (base `autocore_erp`) sin errores.
+
+Para iniciar el sistema con MongoDB en Windows basta con ejecutar `iniciar.bat` (lee la conexión del archivo `.env`). Para usar SQLite sin internet: `iniciar.bat sqlite`.
 
 ### 5.6 Ejecución local mediante SQLite
 
@@ -1007,7 +1009,32 @@ Durante las pruebas locales se crearon cuentas de los seis roles y se verificaro
 
 También se comprobó la visualización de órdenes asignadas al mecánico y la denegación de acceso del recepcionista a módulos no autorizados. Después de estas pruebas se ajustaron los permisos para reservar el MIS, DSS y las compras a gerencia y administración; las 17 pruebas existentes volvieron a pasar.
 
-**Pendiente de verificación:** acceso del bodeguero y gerente después del último ajuste, pruebas directas de rutas y solicitudes POST, protección de cuentas administrativas inactivas, validación de la compra recomendada y compatibilidad con MongoDB. No se ha ejecutado una compra nueva para comprobar el último cambio de permisos.
+**Pendiente de verificación:** acceso del bodeguero y gerente después del último ajuste, pruebas directas de rutas y solicitudes POST, protección de cuentas administrativas inactivas y validación de la compra recomendada. La compatibilidad con MongoDB quedó verificada (ver 6.7). No se ha ejecutado una compra nueva para comprobar el último cambio de permisos.
+
+### 6.7 Verificación con MongoDB Atlas (10 de diciembre de 2026)
+
+El ERP se ejecutó sobre MongoDB Atlas (clúster `Cluster0`, base `autocore_erp`), sin `DB_ENGINE=sqlite`.
+
+| Verificación | Resultado |
+| --- | --- |
+| `migrate` (incluye `servicios.0003_cliente_usuario`) | Todas las migraciones aplicadas sin errores. |
+| `crear_roles` y `cargar_datos --reset` | 7 roles, 9 cuentas demo, 6 repuestos, 3 proveedores, 4 clientes, 6 vehículos, 3 mecánicos y 72 órdenes. |
+| Pruebas automáticas | 35 de 35 correctas en SQLite y en MongoDB (una prueba comparaba el id de sesión como entero; se corrigió para aceptar `ObjectId`). |
+| Caso válido desde las pantallas | Recepción abre la OT del Toyota Hilux con Luis Guamán; el mecánico agrega 2 × R001 y el stock baja de 16 a 14; se registra $15,00 de mano de obra; caja emite la factura por **$82,80** y registra el pago en efectivo. |
+| Excepción desde las pantallas | Agregar 999 × R001: "Stock insuficiente… hay 14 y se pidieron 999"; el stock se mantiene en 14. |
+| MIS | El panel gerencial muestra los ingresos semanales calculados con las facturas almacenadas en MongoDB. |
+
+Documentos en las colecciones principales después de la carga y del caso válido:
+
+| Colección | Documentos |
+| --- | ---: |
+| `servicios_ordentrabajo` | 75 |
+| `servicios_repuestousado` | 105 |
+| `inventario_movimientoinventario` | 111 |
+| `facturacion_factura` | 70 |
+| `auth_user` | 9 |
+
+Las colecciones pueden revisarse en MongoDB Atlas → **Data Explorer** → `autocore_erp`.
 
 ---
 
@@ -1019,7 +1046,7 @@ También se comprobó la visualización de órdenes asignadas al mecánico y la 
 | --- | --- | --- | --- | --- |
 | Diego Terán | Desarrollador | Programar y ampliar los módulos del ERP. | Programó las mejoras del ERP: roles, gestión de usuarios, asignación de mecánicos y diseño de las pantallas. | [PR #1](https://github.com/porchlat/proyecto-final-erp/pull/1) y commits del 6 de diciembre de 2026. |
 | Carlos Chalparizan | Administrador del proyecto | Organizar al equipo, distribuir tareas y dar seguimiento a la entrega. | Organizó el trabajo y las tareas del equipo. | Historial del repositorio y seguimiento del equipo. |
-| Dario Franco | Asegurador de calidad | Verificar que el sistema funcione correctamente antes de la entrega. | Revisión de pantallas y permisos por rol, pruebas del flujo integrado, portal y registro del cliente, y verificación con MongoDB. | Rama `cliente-portal`, pruebas automáticas (30) y sección 6 del README. |
+| Dario Franco | Asegurador de calidad | Verificar que el sistema funcione correctamente antes de la entrega. | Revisión de pantallas y permisos por rol, pruebas del flujo integrado, portal y registro del cliente, y verificación con MongoDB. | Rama `cliente-portal`, pruebas automáticas (35) y sección 6 del README. |
 
 ### 7.2 Seguimiento del desarrollo
 

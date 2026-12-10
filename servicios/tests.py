@@ -399,7 +399,7 @@ class ClientePortalTests(TestCase):
         cliente = Cliente.objects.get(identificacion="1755555555")
         self.assertEqual(cliente.usuario.username, "rosa")
         self.assertTrue(cliente.usuario.groups.filter(name="Cliente").exists())
-        self.assertEqual(int(self.client.session["_auth_user_id"]), cliente.usuario.pk)
+        self.assertEqual(self.client.session["_auth_user_id"], str(cliente.usuario.pk))
 
     def test_registro_con_cedula_existente_vincula_sus_vehiculos(self):
         respuesta = self.client.post(
