@@ -400,6 +400,37 @@ def mecanico_nuevo(request):
     )
 
 
+@roles_requeridos(ADMINISTRADOR)
+def mecanico_editar(request, pk):
+    mecanico = get_object_or_404(Mecanico, pk=pk)
+    form = MecanicoForm(request.POST or None, instance=mecanico)
+
+    if request.method == "POST":
+        if form.is_valid():
+            mecanico = form.save()
+            estado = "activo" if mecanico.activo else "inactivo"
+            messages.success(request, f"Mecánico {mecanico.nombre} actualizado: queda {estado}.")
+
+            if not mecanico.activo:
+                abiertas = mecanico.ordenes.filter(estado=OrdenTrabajo.ABIERTA).count()
+                if abiertas:
+                    messages.warning(
+                        request,
+                        f"{mecanico.nombre} tiene {abiertas} orden(es) abierta(s). Ya no recibirá "
+                        "órdenes nuevas; reasigna esas órdenes a otro mecánico desde su detalle.",
+                    )
+
+            return redirect("servicios:mecanicos")
+
+        messages.error(request, "Revisa los campos marcados.")
+
+    return render(
+        request,
+        "form.html",
+        {"form": form, "titulo": f"Editar mecánico: {mecanico.nombre}"},
+    )
+
+
 # Pasos que ve el cliente en el portal, en orden.
 PASOS_CLIENTE = [
     "Recibido",

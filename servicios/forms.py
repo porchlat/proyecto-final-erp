@@ -25,6 +25,8 @@ class MecanicoForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Mecanico
         fields = ["nombre", "especialidad", "activo"]
+        labels = {"activo": "Activo (puede recibir órdenes nuevas)"}
+        help_texts = {"activo": "Desactívalo si el mecánico ya no trabaja en el taller; sus órdenes anteriores se conservan."}
 
 
 class OrdenForm(BootstrapMixin, forms.Form):

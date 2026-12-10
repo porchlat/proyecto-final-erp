@@ -549,3 +549,66 @@ class ClientePortalTests(TestCase):
 
         self.assertContains(respuesta, "Debe seleccionar el cliente correspondiente.")
         self.assertFalse(get_user_model().objects.filter(username="sincliente").exists())
+
+
+class EditarMecanicoTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+
+        Usuario = get_user_model()
+        self.admin = Usuario.objects.create_user(username="admin_prueba", password="PruebaTemporal2026!")
+        self.admin.groups.add(Group.objects.get_or_create(name="Administrador")[0])
+        self.recepcion = Usuario.objects.create_user(username="recepcion_prueba", password="PruebaTemporal2026!")
+        self.recepcion.groups.add(Group.objects.get_or_create(name="Recepcionista")[0])
+
+        self.mecanico = Mecanico.objects.create(nombre="Pedro Andrade", especialidad="Eléctrico")
+        cliente = Cliente.objects.create(identificacion="1700000001", nombre="Cliente Prueba", telefono="0990000000")
+        self.vehiculo = Vehiculo.objects.create(placa="PPP-0001", marca="Kia", modelo="Rio", anio=2019, cliente=cliente)
+        self.url = reverse("servicios:mecanico_editar", args=[self.mecanico.pk])
+
+    def test_administrador_desactiva_mecanico(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            self.url, {"nombre": "Pedro Andrade", "especialidad": "Eléctrico"}, follow=True
+        )
+
+        self.mecanico.refresh_from_db()
+        self.assertFalse(self.mecanico.activo)
+        self.assertContains(respuesta, "queda inactivo")
+
+    def test_desactivar_con_ordenes_abiertas_avisa_y_conserva_ordenes(self):
+        orden = crear_orden(self.vehiculo, "Revisión eléctrica", self.mecanico)
+        self.client.force_login(self.admin)
+        respuesta = self.client.post(
+            self.url, {"nombre": "Pedro Andrade", "especialidad": "Eléctrico"}, follow=True
+        )
+
+        self.assertContains(respuesta, "1 orden(es) abierta(s)")
+        orden.refresh_from_db()
+        self.assertEqual(orden.mecanico, self.mecanico)
+
+    def test_mecanico_inactivo_no_recibe_ordenes_nuevas(self):
+        self.mecanico.activo = False
+        self.mecanico.save()
+
+        with self.assertRaises(OperacionInvalida):
+            crear_orden(self.vehiculo, "Revisión eléctrica", self.mecanico)
+
+    def test_administrador_reactiva_mecanico(self):
+        self.mecanico.activo = False
+        self.mecanico.save()
+        self.client.force_login(self.admin)
+        self.client.post(self.url, {"nombre": "Pedro Andrade", "especialidad": "Eléctrico", "activo": "on"})
+
+        self.mecanico.refresh_from_db()
+        self.assertTrue(self.mecanico.activo)
+
+    def test_otros_roles_no_pueden_editar(self):
+        self.client.force_login(self.recepcion)
+
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(
+            self.client.post(self.url, {"nombre": "X", "especialidad": "Y"}).status_code, 403
+        )
+        self.mecanico.refresh_from_db()
+        self.assertTrue(self.mecanico.activo)
