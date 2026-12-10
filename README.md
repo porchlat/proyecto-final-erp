@@ -760,6 +760,18 @@ La carga también deja listas dos cuentas de demostración del portal del client
 | `maria` | `cliente123` | María Fernanda López | Chevrolet Aveo **listo para retirar**, con la factura pendiente de pago. |
 | `carlos` | `cliente123` | Carlos Mendoza | Kia Sportage **en reparación** con el mecánico asignado y los repuestos usados. |
 
+También crea cuentas de demostración del personal, una por rol (solo para pruebas locales y la defensa; en un taller real se crean desde **Gestión de usuarios** con contraseñas propias):
+
+| Usuario | Contraseña | Rol | Qué puede hacer |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | Administrador | Todo el ERP y la gestión de usuarios (crear cuentas y asignar roles). |
+| `gerente` | `gerente123` | Gerente | Panel MIS, DSS, compras, inventario y consulta de órdenes y facturas. |
+| `recepcion` | `recepcion123` | Recepcionista | Clientes, vehículos y apertura de órdenes de trabajo con mecánico asignado. |
+| `mecanico` | `mecanico123` | Mecánico (Luis Guamán) | Sus órdenes asignadas: agregar repuestos, mano de obra y finalizar. |
+| `mecanico2` | `mecanico123` | Mecánico (Jorge Pillajo) | Igual que el anterior, con sus propias órdenes. |
+| `bodega` | `bodega123` | Bodeguero | Repuestos, existencias y movimientos de inventario. |
+| `caja` | `caja123` | Cajero | Facturar órdenes finalizadas y registrar pagos. |
+
 Un cliente nuevo puede crear su cuenta desde el enlace **Crea tu cuenta** de la pantalla de inicio de sesión (`/registro/`). Si su cédula o RUC ya está registrado en el taller, debe escribir el teléfono que dio en la recepción; así la cuenta se vincula con sus vehículos y nadie puede apropiarse de los de otra persona.
 
 ### 5.8 Ejecución del sistema
@@ -1005,9 +1017,9 @@ También se comprobó la visualización de órdenes asignadas al mecánico y la 
 
 | Integrante | Rol | Tareas asignadas | Aporte realizado | Evidencia |
 | --- | --- | --- | --- | --- |
-| Diego Terán | | | | |
-| Carlos Chalparizan | | | | |
-| Dario Franco | | | | |
+| Diego Terán | Desarrollador | Programar y ampliar los módulos del ERP. | Programó las mejoras del ERP: roles, gestión de usuarios, asignación de mecánicos y diseño de las pantallas. | [PR #1](https://github.com/porchlat/proyecto-final-erp/pull/1) y commits del 6 de diciembre de 2026. |
+| Carlos Chalparizan | Administrador del proyecto | Organizar al equipo, distribuir tareas y dar seguimiento a la entrega. | Organizó el trabajo y las tareas del equipo. | Historial del repositorio y seguimiento del equipo. |
+| Dario Franco | Asegurador de calidad | Verificar que el sistema funcione correctamente antes de la entrega. | Revisión de pantallas y permisos por rol, pruebas del flujo integrado, portal y registro del cliente, y verificación con MongoDB. | Rama `cliente-portal`, pruebas automáticas (30) y sección 6 del README. |
 
 ### 7.2 Seguimiento del desarrollo
 

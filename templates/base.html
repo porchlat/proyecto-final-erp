@@ -7,9 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}AutoCore ERP{% endblock %}</title>
   <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <style>.ico{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.35em;flex:none}</style>
 </head>
 
 <body class="bg-light">
+
+  {% include "_iconos.html" %}
 
   {% with url=request.resolver_match.namespace %}
 
@@ -36,7 +39,7 @@
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'mis_vehiculos' %}active{% endif %}"
                href="{% url 'mis_vehiculos' %}">
-              Mis vehículos
+              {% icono "auto" %}Mis vehículos
             </a>
           </li>
           {% endif %}
@@ -46,7 +49,7 @@
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if url == 'servicios' %}active{% endif %}"
                href="#" data-bs-toggle="dropdown">
-              Servicios
+              {% icono "llave" %}Servicios
             </a>
 
             <ul class="dropdown-menu">
@@ -54,7 +57,7 @@
               {% if user|tiene_roles:"Administrador,Recepcionista" %}
               <li>
                 <a class="dropdown-item" href="{% url 'servicios:orden_nueva' %}">
-                  Abrir orden de trabajo
+                  {% icono "mas" %}Abrir orden de trabajo
                 </a>
               </li>
               {% endif %}
@@ -93,7 +96,7 @@
           <li class="nav-item">
             <a class="nav-link {% if url == 'servicios' %}active{% endif %}"
                href="{% url 'servicios:ordenes' %}">
-              Órdenes de trabajo
+              {% icono "llave" %}Órdenes de trabajo
             </a>
           </li>
 
@@ -102,7 +105,7 @@
           <li class="nav-item">
             <a class="nav-link {% if url == 'servicios' %}active{% endif %}"
                href="{% url 'servicios:ordenes' %}">
-              Mis órdenes
+              {% icono "llave" %}Mis órdenes
             </a>
           </li>
 
@@ -114,34 +117,34 @@
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle {% if url == 'inventario' %}active{% endif %}"
                href="#" data-bs-toggle="dropdown">
-              Inventario y Compras
+              {% icono "paquete" %}Inventario y Compras
             </a>
 
             <ul class="dropdown-menu">
 
               <li>
                 <a class="dropdown-item" href="{% url 'inventario:productos' %}">
-                  Repuestos y stock
+                  {% icono "lista" %}Repuestos y stock
                 </a>
               </li>
 
               <li>
                 <a class="dropdown-item" href="{% url 'inventario:movimientos' %}">
-                  Movimientos
+                  {% icono "flechas" %}Movimientos
                 </a>
               </li>
 
               {% if user|tiene_roles:"Administrador,Gerente" %}
               <li>
                 <a class="dropdown-item" href="{% url 'inventario:compra_nueva' %}">
-                  Registrar compra
+                  {% icono "carrito" %}Registrar compra
                 </a>
               </li>
               {% endif %}
 
               <li>
                 <a class="dropdown-item" href="{% url 'inventario:compras' %}">
-                  Historial de compras
+                  {% icono "recibo" %}Historial de compras
                 </a>
               </li>
 
@@ -153,7 +156,7 @@
           <li class="nav-item">
             <a class="nav-link {% if url == 'inventario' %}active{% endif %}"
                href="{% url 'inventario:productos' %}">
-              Repuestos y stock
+              {% icono "paquete" %}Repuestos y stock
             </a>
           </li>
 
@@ -165,7 +168,7 @@
           <li class="nav-item">
             <a class="nav-link {% if url == 'facturacion' %}active{% endif %}"
                href="{% url 'facturacion:facturas' %}">
-              Facturación
+              {% icono "recibo" %}Facturación
             </a>
           </li>
 
@@ -177,7 +180,7 @@
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'panel' %}active{% endif %}"
                href="{% url 'gerencia:panel' %}">
-              Panel gerencial (MIS)
+              {% icono "grafico" %}Panel gerencial (MIS)
             </a>
           </li>
 
@@ -189,7 +192,7 @@
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'decision' %}active{% endif %}"
                href="{% url 'gerencia:decision' %}">
-              Apoyo a decisiones (DSS)
+              {% icono "foco" %}Apoyo a decisiones (DSS)
             </a>
           </li>
 
@@ -204,14 +207,14 @@
 
             <a class="nav-link dropdown-toggle text-white"
                href="#" data-bs-toggle="dropdown">
-              {{ user.username }}
+              {% icono "persona" %}{{ user.username }}
             </a>
 
             <ul class="dropdown-menu dropdown-menu-end">
 
               <li>
                 <span class="dropdown-item-text">
-                  <strong>{{ user|nombre_rol }}</strong>
+                  {% icono user|icono_rol %}<strong>{{ user|nombre_rol }}</strong>
                 </span>
               </li>
 
@@ -221,7 +224,7 @@
 
               <li>
                 <a class="dropdown-item" href="{% url 'usuarios' %}">
-                  Gestión de usuarios
+                  {% icono "personas" %}Gestión de usuarios
                 </a>
               </li>
 
@@ -235,7 +238,7 @@
                   {% csrf_token %}
 
                   <button type="submit" class="dropdown-item">
-                    Cerrar sesión
+                    {% icono "salir" %}Cerrar sesión
                   </button>
 
                 </form>

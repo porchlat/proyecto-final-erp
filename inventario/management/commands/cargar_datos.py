@@ -58,6 +58,18 @@ MECANICOS = [("Luis Guamán", "Motor"), ("Jorge Pillajo", "Frenos y suspensión"
 # Cuentas de demostración del portal del cliente: usuario, contraseña, índice del cliente.
 CUENTAS_CLIENTE = [("maria", "cliente123", 0), ("carlos", "cliente123", 1)]
 
+# Cuentas de demostración del personal: usuario, contraseña, rol, nombre, índice del mecánico vinculado.
+# Solo para pruebas locales y la demostración; en producción se crean desde Gestión de usuarios.
+CUENTAS_PERSONAL = [
+    ("admin", "admin123", "Administrador", "Ana Administradora", None),
+    ("gerente", "gerente123", "Gerente", "Gabriel Gerente", None),
+    ("recepcion", "recepcion123", "Recepcionista", "Rosa Recepcionista", None),
+    ("mecanico", "mecanico123", "Mecánico", "Luis", 0),
+    ("mecanico2", "mecanico123", "Mecánico", "Jorge", 1),
+    ("bodega", "bodega123", "Bodeguero", "Bruno Bodeguero", None),
+    ("caja", "caja123", "Cajero", "Carla Cajera", None),
+]
+
 SERVICIOS = [  # descripción, repuestos que suele usar (código, cantidad mínima, máxima), mano de obra
     ("Cambio de aceite y filtro", [("R001", 1, 2), ("R002", 1, 1)], "15.00"),
     ("Cambio de pastillas de freno", [("R003", 1, 2)], "35.00"),
@@ -180,3 +192,22 @@ class Command(BaseCommand):
             cuenta.groups.add(grupo_cliente)
             cliente.usuario = cuenta
             cliente.save(update_fields=["usuario"])
+
+        crear_cuentas_personal(mecanicos)
+
+
+def crear_cuentas_personal(mecanicos):
+    """Crea (o vuelve a crear) las cuentas demo del personal y vincula los mecánicos."""
+    Usuario = get_user_model()
+    for usuario, clave, rol, nombre, indice in CUENTAS_PERSONAL:
+        Group.objects.get_or_create(name=rol)
+        Usuario.objects.filter(username=usuario).delete()
+        partes = nombre.split()
+        cuenta = Usuario.objects.create_user(
+            username=usuario, password=clave, first_name=partes[0], last_name=" ".join(partes[1:])
+        )
+        cuenta.groups.add(Group.objects.get(name=rol))
+        if indice is not None:
+            mecanico = mecanicos[indice]
+            mecanico.usuario = cuenta
+            mecanico.save(update_fields=["usuario"])
