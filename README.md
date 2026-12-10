@@ -284,12 +284,10 @@ El diagrama está dividido en dos participantes principales: el cliente y el tal
 | Recepción | Registrar o identificar al cliente y su vehículo, abrir la orden de trabajo y asignar un mecánico. |
 | Mecánico | Diagnosticar el vehículo, registrar los repuestos utilizados, realizar la reparación y finalizar la orden. |
 | Sistema ERP | Validar los registros, actualizar el inventario, calcular los costos, generar la factura y registrar el pago. |
-| Gerencia / Compras (Bodega / Compras en el diagrama original) | Evaluar proveedores mediante el DSS y registrar compras. Bodega controla las existencias y consulta los movimientos. |
+| Gerencia / Compras | Evaluar proveedores mediante el DSS y registrar compras. Bodega controla las existencias y consulta los movimientos. |
 | Caja | Solicitar la factura, recibir el pago y entregar el vehículo. |
 
-**Nota de actualización:** el diagrama original conserva el carril «Bodega / Compras». En la implementación actual, las actividades de evaluación mediante el DSS y registro de compras corresponden al gerente o administrador. Se debe actualizar el rótulo del carril en los archivos draw.io y PNG para reflejar esta distribución, sin alterar el flujo de reparación. El inicio de sesión es una condición de acceso al ERP y no una actividad del proceso de reparación.
-
-### 3.4 Decisiones del proceso
+Las actividades de evaluación de proveedores mediante el DSS y el registro de compras corresponden al gerente o administrador. El inicio de sesión y los permisos según el rol son condiciones de acceso al ERP.
 
 Durante el proceso se utilizan compuertas exclusivas para determinar el flujo que debe seguirse según las condiciones de cada operación.
 
@@ -343,7 +341,7 @@ En la configuración principal con MongoDB, las entidades del negocio y los mode
 
 | Entidad | Módulo | Descripción |
 | --- | --- | --- |
-| Cliente | Servicios | Almacena los datos de los clientes del taller. |
+| Cliente | Servicios | Almacena los datos de los clientes del taller y su vinculación opcional con una cuenta de usuario. |
 | Vehiculo | Servicios | Registra los vehículos asociados a cada cliente. |
 | Mecanico | Servicios | Almacena la información de los mecánicos y sus especialidades. |
 | OrdenTrabajo | Servicios | Registra las reparaciones solicitadas y su estado. |
@@ -354,7 +352,7 @@ En la configuración principal con MongoDB, las entidades del negocio y los mode
 | OfertaProveedor | Compras | Registra los precios y condiciones de compra de cada proveedor. |
 | Compra | Compras | Almacena las compras de repuestos recibidas por el taller. |
 | Factura | Finanzas | Registra los valores de facturación y la información del pago. |
-| User | Autenticación | Almacena las cuentas del personal, credenciales protegidas mediante hash y estado de activación. |
+| User | Autenticación | Almacena las cuentas del personal y de los clientes, credenciales protegidas mediante hash y estado de activación. |
 | Group | Autenticación | Representa los grupos utilizados como roles del ERP. |
 | Permission | Autenticación | Modelo de permisos incorporado por Django. Las restricciones de negocio del ERP comprueban los grupos del usuario. |
 
@@ -362,12 +360,14 @@ En la configuración principal con MongoDB, las entidades del negocio y los mode
 
 El siguiente diagrama representa las entidades, sus atributos y las relaciones existentes en los modelos de Django.
 
+
 ```mermaid
 erDiagram
     USER }o--o{ GROUP : pertenece
     GROUP }o--o{ PERMISSION : incluye
     USER }o--o{ PERMISSION : asignacion_directa
     USER |o--o| MECANICO : vincula
+    USER |o--o| CLIENTE : vincula
     CLIENTE ||--o{ VEHICULO : posee
     VEHICULO ||--o{ ORDEN_TRABAJO : ingresa
     MECANICO |o--o{ ORDEN_TRABAJO : atiende
@@ -386,6 +386,7 @@ erDiagram
         string identificacion UK
         string nombre
         string telefono
+        ObjectId usuario_id FK,UK "Opcional"
     }
 
     VEHICULO {
@@ -534,6 +535,7 @@ erDiagram
 | Group - Permission | N:M | Relación estándar del sistema de autenticación de Django. |
 | User - Permission | N:M | Relación estándar de permisos individuales de Django. |
 | User - Mecanico | 0..1 : 0..1 | Una cuenta puede vincularse con un mecánico, y cada mecánico puede tener como máximo una cuenta asociada. |
+| User - Cliente | 0..1 : 0..1 | Una cuenta puede vincularse con un cliente, y cada cliente puede tener como máximo una cuenta asociada para acceder a su portal. |
 
 Las referencias a `RepuestoUsado` y `Compra` dentro de `MovimientoInventario` son opcionales, debido a que el origen del movimiento depende del tipo de operación realizada.
 
@@ -582,7 +584,7 @@ Los modelos de datos se encuentran definidos en los siguientes archivos:
 
 Las reglas relacionadas con las operaciones del negocio se encuentran en los archivos `services.py` de los módulos correspondientes.
 
-La autenticación utiliza los modelos de Django. La adaptación de sus migraciones a MongoDB se encuentra en `mongo_migrations/`. La relación opcional entre `User` y `Mecanico` se incorpora en `servicios/migrations/0002_mecanico_usuario.py`.
+La autenticación utiliza los modelos de Django. La adaptación de sus migraciones a MongoDB se encuentra en `mongo_migrations/`. La relación opcional entre `User` y `Mecanico` se incorpora en `servicios/migrations/0002_mecanico_usuario.py`, mientras que la vinculación entre `User` y `Cliente` se incorpora en `servicios/migrations/0003_cliente_usuario.py`.
 
 | Archivo | Función |
 | --- | --- |
@@ -1056,5 +1058,3 @@ El historial del repositorio permite consultar los cambios realizados, sus fecha
 
 - [Repositorio del proyecto](https://github.com/porchlat/proyecto-final-erp)
 - [Historial de commits](https://github.com/porchlat/proyecto-final-erp/commits/main/)
-
-La distribución definitiva de responsabilidades, los aportes individuales y sus respectivas evidencias se completarán al finalizar el desarrollo del proyecto.
