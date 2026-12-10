@@ -1,5 +1,6 @@
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -9,6 +10,7 @@ from erp.roles import (
     RECEPCIONISTA,
     MECANICO,
     CAJERO,
+    cliente_de,
     roles_requeridos,
     tiene_rol,
 )
@@ -395,4 +397,119 @@ def mecanico_nuevo(request):
         "Nuevo mecánico",
         "servicios:mecanicos",
         "Mecánico {} registrado."
+    )
+
+
+@roles_requeridos(ADMINISTRADOR)
+def mecanico_editar(request, pk):
+    mecanico = get_object_or_404(Mecanico, pk=pk)
+    form = MecanicoForm(request.POST or None, instance=mecanico)
+
+    if request.method == "POST":
+        if form.is_valid():
+            mecanico = form.save()
+            estado = "activo" if mecanico.activo else "inactivo"
+            messages.success(request, f"Mecánico {mecanico.nombre} actualizado: queda {estado}.")
+
+            if not mecanico.activo:
+                abiertas = mecanico.ordenes.filter(estado=OrdenTrabajo.ABIERTA).count()
+                if abiertas:
+                    messages.warning(
+                        request,
+                        f"{mecanico.nombre} tiene {abiertas} orden(es) abierta(s). Ya no recibirá "
+                        "órdenes nuevas; reasigna esas órdenes a otro mecánico desde su detalle.",
+                    )
+
+            return redirect("servicios:mecanicos")
+
+        messages.error(request, "Revisa los campos marcados.")
+
+    return render(
+        request,
+        "form.html",
+        {"form": form, "titulo": f"Editar mecánico: {mecanico.nombre}"},
+    )
+
+
+# Pasos que ve el cliente en el portal, en orden.
+PASOS_CLIENTE = [
+    "Recibido",
+    "En reparación",
+    "Reparación terminada",
+    "Listo para retirar",
+]
+
+
+def paso_cliente(orden):
+    """Traduce el estado interno de la orden al paso que entiende el cliente (1 a 4)."""
+
+    if orden.estado == OrdenTrabajo.FACTURADA:
+        return 4
+
+    if orden.estado == OrdenTrabajo.FINALIZADA:
+        return 3
+
+    if orden.mecanico_id or orden.repuestos.exists():
+        return 2
+
+    return 1
+
+
+def mis_vehiculos(request):
+    """Portal del cliente: solo sus vehículos, el estado de la orden actual y el historial."""
+
+    cliente = cliente_de(request.user)
+
+    if cliente is None:
+        raise PermissionDenied(
+            "Esta sección es solo para clientes con una cuenta vinculada."
+        )
+
+    vehiculos = []
+
+    for vehiculo in cliente.vehiculos.all():
+        ordenes = list(
+            vehiculo.ordenes.select_related("mecanico", "factura").prefetch_related(
+                "repuestos__producto"
+            )
+        )
+
+        actual = None
+
+        for orden in ordenes:
+            factura = getattr(orden, "factura", None)
+            pagada = factura is not None and factura.estado == factura.PAGADA
+
+            if not pagada:
+                actual = orden
+                break
+
+        detalle = None
+
+        if actual is not None:
+            paso = paso_cliente(actual)
+            factura = getattr(actual, "factura", None)
+
+            detalle = {
+                "orden": actual,
+                "paso": paso,
+                "nombre_paso": PASOS_CLIENTE[paso - 1],
+                "pasos": [
+                    {"numero": i, "nombre": nombre, "hecho": i <= paso}
+                    for i, nombre in enumerate(PASOS_CLIENTE, start=1)
+                ],
+                "repuestos": list(actual.repuestos.all()),
+                "factura": factura,
+            }
+
+        vehiculos.append({
+            "vehiculo": vehiculo,
+            "actual": detalle,
+            "historial": [o for o in ordenes if o != actual],
+        })
+
+    return render(
+        request,
+        "servicios/mis_vehiculos.html",
+        {"cliente": cliente, "vehiculos": vehiculos}
     )

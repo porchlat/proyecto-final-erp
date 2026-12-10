@@ -27,6 +27,7 @@
 
         {% if user|tiene_roles:"Administrador" %}
           <th>Cuenta de usuario</th>
+          <th class="text-end">Acciones</th>
         {% endif %}
       </tr>
     </thead>
@@ -53,12 +54,17 @@
                 <span class="text-muted">Sin cuenta vinculada</span>
               {% endif %}
             </td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'servicios:mecanico_editar' m.pk %}">
+                {% icono "lapiz" %}Editar
+              </a>
+            </td>
           {% endif %}
 
         </tr>
       {% empty %}
         <tr>
-          <td colspan="{% if user|tiene_roles:'Administrador' %}4{% else %}3{% endif %}"
+          <td colspan="{% if user|tiene_roles:'Administrador' %}5{% else %}3{% endif %}"
               class="text-center text-muted py-4">
             No hay mecánicos registrados.
           </td>

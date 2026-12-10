@@ -7,5 +7,10 @@ class BootstrapMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
-            clase = "form-select" if isinstance(campo.widget, forms.Select) else "form-control"
+            if isinstance(campo.widget, forms.CheckboxInput):
+                clase = "form-check-input"
+            elif isinstance(campo.widget, forms.Select):
+                clase = "form-select"
+            else:
+                clase = "form-control"
             campo.widget.attrs["class"] = clase

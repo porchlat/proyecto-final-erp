@@ -18,4 +18,5 @@ urlpatterns = [
     path("vehiculos/nuevo/", views.vehiculo_nuevo, name="vehiculo_nuevo"),
     path("mecanicos/", views.mecanicos, name="mecanicos"),
     path("mecanicos/nuevo/", views.mecanico_nuevo, name="mecanico_nuevo"),
+    path("mecanicos/<str:pk>/editar/", views.mecanico_editar, name="mecanico_editar"),
 ]

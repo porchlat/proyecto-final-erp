@@ -8,6 +8,8 @@ import random
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -16,6 +18,7 @@ from facturacion.services import facturar, registrar_pago
 from inventario.models import Compra, MovimientoInventario, OfertaProveedor, Producto, Proveedor
 from inventario.services import registrar_compra
 from servicios.models import Cliente, Mecanico, OrdenTrabajo, RepuestoUsado, Vehiculo
+from erp.roles import CLIENTE, ROLES
 from servicios.services import agregar_repuesto, crear_orden, finalizar_orden
 
 # código, nombre, precio de venta, stock mínimo, compra inicial
@@ -51,6 +54,21 @@ VEHICULOS = [  # placa, marca, modelo, año, índice del cliente
     ("PBX-9876", "Hyundai", "Accent", 2015, 1),
 ]
 MECANICOS = [("Luis Guamán", "Motor"), ("Jorge Pillajo", "Frenos y suspensión"), ("Pedro Andrade", "Eléctrico")]
+
+# Cuentas de demostración del portal del cliente: usuario, contraseña, índice del cliente.
+CUENTAS_CLIENTE = [("maria", "cliente123", 0), ("carlos", "cliente123", 1)]
+
+# Cuentas de demostración del personal: usuario, contraseña, rol, nombre, índice del mecánico vinculado.
+# Solo para pruebas locales y la demostración; en producción se crean desde Gestión de usuarios.
+CUENTAS_PERSONAL = [
+    ("admin", "admin123", "Administrador", "Ana Administradora", None),
+    ("gerente", "gerente123", "Gerente", "Gabriel Gerente", None),
+    ("recepcion", "recepcion123", "Recepcionista", "Rosa Recepcionista", None),
+    ("mecanico", "mecanico123", "Mecánico", "Luis", 0),
+    ("mecanico2", "mecanico123", "Mecánico", "Jorge", 1),
+    ("bodega", "bodega123", "Bodeguero", "Bruno Bodeguero", None),
+    ("caja", "caja123", "Cajero", "Carla Cajera", None),
+]
 
 SERVICIOS = [  # descripción, repuestos que suele usar (código, cantidad mínima, máxima), mano de obra
     ("Cambio de aceite y filtro", [("R001", 1, 2), ("R002", 1, 1)], "15.00"),
@@ -130,9 +148,66 @@ class Command(BaseCommand):
                     registrar_pago(factura, aleatorio.choice(["EFECTIVO", "TARJETA", "TRANSFERENCIA"]),
                                    fecha=fecha + timedelta(hours=4))
 
+        self._casos_portal_cliente(clientes, vehiculos, mecanicos, repuestos, ahora)
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Datos cargados: {len(repuestos)} repuestos, {len(proveedores)} proveedores, {len(clientes)} clientes, "
                 f"{len(vehiculos)} vehículos, {len(mecanicos)} mecánicos y {num_ordenes} órdenes de trabajo."
             )
         )
+
+    def _casos_portal_cliente(self, clientes, vehiculos, mecanicos, repuestos, ahora):
+        """Deja un auto listo para retirar (María) y otro en reparación (Carlos), con sus cuentas."""
+
+        def usar(orden, codigo, cantidad, fecha):
+            producto = repuestos[codigo]
+            producto.refresh_from_db()
+            if producto.stock < cantidad:
+                oferta = OfertaProveedor.objects.filter(producto=producto).order_by("dias_entrega").first()
+                registrar_compra(oferta, max(cantidad, oferta.pedido_minimo), fecha=fecha)
+            agregar_repuesto(orden, producto, cantidad, fecha=fecha)
+
+        # María: frenos cambiados y facturados, pendiente de pago -> "Listo para retirar".
+        lista = crear_orden(vehiculos[0], "Cambio de pastillas de freno", mecanicos[1], fecha=ahora - timedelta(hours=3))
+        usar(lista, "R003", 2, ahora - timedelta(hours=2, minutes=30))
+        finalizar_orden(lista, Decimal("35.00"), fecha=ahora - timedelta(hours=1, minutes=30))
+        facturar(lista, fecha=ahora - timedelta(hours=1))
+
+        # Carlos: afinamiento en curso -> "En reparación".
+        en_curso = crear_orden(vehiculos[1], "Afinamiento de motor", mecanicos[0], fecha=ahora - timedelta(hours=2))
+        usar(en_curso, "R005", 4, ahora - timedelta(hours=1))
+
+        for rol in ROLES:
+            Group.objects.get_or_create(name=rol)
+        grupo_cliente = Group.objects.get(name=CLIENTE)
+        Usuario = get_user_model()
+
+        for usuario, clave, indice in CUENTAS_CLIENTE:
+            Usuario.objects.filter(username=usuario).delete()
+            cliente = clientes[indice]
+            cuenta = Usuario.objects.create_user(
+                username=usuario, password=clave, first_name=cliente.nombre.split()[0]
+            )
+            cuenta.groups.add(grupo_cliente)
+            cliente.usuario = cuenta
+            cliente.save(update_fields=["usuario"])
+
+        crear_cuentas_personal(mecanicos)
+
+
+def crear_cuentas_personal(mecanicos):
+    """Crea (o vuelve a crear) las cuentas demo del personal y vincula los mecánicos."""
+    Usuario = get_user_model()
+    for usuario, clave, rol, nombre, indice in CUENTAS_PERSONAL:
+        Group.objects.get_or_create(name=rol)
+        Usuario.objects.filter(username=usuario).delete()
+        partes = nombre.split()
+        cuenta = Usuario.objects.create_user(
+            username=usuario, password=clave, first_name=partes[0], last_name=" ".join(partes[1:])
+        )
+        cuenta.groups.add(Group.objects.get(name=rol))
+        if indice is not None:
+            mecanico = mecanicos[indice]
+            mecanico.usuario = cuenta
+            mecanico.save(update_fields=["usuario"])

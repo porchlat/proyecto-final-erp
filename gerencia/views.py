@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 from erp.roles import (
     ADMINISTRADOR,
     GERENTE,
+    cliente_de,
     roles_requeridos,
     tiene_rol,
 )
@@ -19,6 +20,10 @@ from .forms import DecisionForm
 
 
 def inicio(request):
+    # El cliente no usa el ERP interno: va directo a su portal.
+    if cliente_de(request.user) is not None:
+        return redirect("mis_vehiculos")
+
     contexto = {}
 
     if tiene_rol(request.user, ADMINISTRADOR, GERENTE):

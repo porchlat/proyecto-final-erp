@@ -1,20 +1,23 @@
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, login
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from erp.roles import (
     ADMINISTRADOR,
+    CLIENTE,
     MECANICO,
     roles_requeridos,
     tiene_rol,
 )
 
-from servicios.models import Mecanico
+from servicios.models import Cliente, Mecanico
 
-from .usuarios_forms import UsuarioForm
+from .usuarios_forms import RegistroClienteForm, UsuarioForm
 
 
 Usuario = get_user_model()
@@ -35,7 +38,7 @@ def usuarios(request):
 def guardar_usuario(form, usuario=None):
     datos = form.cleaned_data
 
-    grupo = Group.objects.get(name=datos["rol"])
+    grupo, _ = Group.objects.get_or_create(name=datos["rol"])
 
     if usuario is None:
         usuario = Usuario()
@@ -67,6 +70,17 @@ def guardar_usuario(form, usuario=None):
         mecanico = datos["mecanico"]
         mecanico.usuario = usuario
         mecanico.save(update_fields=["usuario"])
+
+    # Lo mismo para la cuenta de un cliente.
+    for cliente in Cliente.objects.filter(usuario=usuario):
+        if cliente != datos["cliente"]:
+            cliente.usuario = None
+            cliente.save(update_fields=["usuario"])
+
+    if datos["rol"] == CLIENTE:
+        cliente = datos["cliente"]
+        cliente.usuario = usuario
+        cliente.save(update_fields=["usuario"])
 
     return usuario
 
@@ -135,6 +149,10 @@ def usuario_editar(request, pk):
         usuario=usuario
     ).first()
 
+    cliente = Cliente.objects.filter(
+        usuario=usuario
+    ).first()
+
     datos_iniciales = {
         "username": usuario.username,
         "first_name": usuario.first_name,
@@ -142,6 +160,7 @@ def usuario_editar(request, pk):
         "email": usuario.email,
         "rol": grupo.name if grupo else "",
         "mecanico": mecanico,
+        "cliente": cliente,
         "activo": usuario.is_active,
     }
 
@@ -178,4 +197,74 @@ def usuario_editar(request, pk):
             "titulo": "Editar usuario",
             "usuario_editado": usuario
         }
+    )
+
+
+@login_not_required
+def registro_cliente(request):
+    """Página pública donde el cliente crea su cuenta con usuario y contraseña."""
+
+    if request.user.is_authenticated:
+        return redirect("inicio")
+
+    form = RegistroClienteForm(request.POST or None)
+
+    if request.method == "POST":
+        if form.is_valid():
+            datos = form.cleaned_data
+
+            with transaction.atomic():
+                cliente = form.cliente_existente
+                vinculado = cliente is not None
+
+                if cliente is None:
+                    cliente = Cliente.objects.create(
+                        identificacion=datos["identificacion"],
+                        nombre=datos["nombre"],
+                        telefono=datos["telefono"]
+                    )
+
+                elif not cliente.telefono and datos["telefono"]:
+                    cliente.telefono = datos["telefono"]
+                    cliente.save(update_fields=["telefono"])
+
+                usuario = Usuario.objects.create_user(
+                    username=datos["username"],
+                    password=datos["password"],
+                    first_name=datos["nombre"][:150]
+                )
+
+                grupo, _ = Group.objects.get_or_create(name=CLIENTE)
+                usuario.groups.add(grupo)
+
+                cliente.usuario = usuario
+                cliente.save(update_fields=["usuario"])
+
+            login(
+                request,
+                usuario,
+                backend="django.contrib.auth.backends.ModelBackend"
+            )
+
+            if vinculado:
+                total = cliente.vehiculos.count()
+                mensaje = (
+                    f"Cuenta creada. Encontramos {total} vehículo(s) "
+                    f"registrados a tu nombre en el taller."
+                )
+            else:
+                mensaje = (
+                    "Cuenta creada. Cuando dejes tu vehículo en el taller "
+                    "podrás seguir aquí el estado de la reparación."
+                )
+
+            messages.success(request, mensaje)
+            return redirect("mis_vehiculos")
+
+        messages.error(request, "Revisa los campos marcados.")
+
+    return render(
+        request,
+        "registration/registro.html",
+        {"form": form}
     )

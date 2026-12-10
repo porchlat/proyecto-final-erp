@@ -70,8 +70,9 @@ El sistema busca integrar estas actividades para facilitar el intercambio de inf
 | Reportes gerenciales (MIS) | Gerencia | Consulta de indicadores de facturación e inventario para conocer el estado del negocio. |
 | Apoyo a decisiones (DSS) | Gerencia | Comparación de proveedores, simulación de escenarios y generación de compras recomendadas. |
 | Gestión de usuarios | Administración | Inicio y cierre de sesión, creación, edición y desactivación de cuentas, asignación de roles y control de acceso. |
+| Portal del cliente | Clientes del taller | Registro público de la cuenta del cliente y consulta de sus vehículos: estado de la reparación, repuestos usados, factura e historial. |
 
-**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente participa en el proceso del taller, pero todavía no dispone de una cuenta propia ni de un portal de autoservicio. Las funcionalidades de autenticación y roles se encuentran implementadas y se han realizado pruebas locales con SQLite; su funcionamiento con MongoDB todavía debe verificarse.
+**Alcance del acceso:** el administrador crea las cuentas del personal. El cliente puede crear su propia cuenta en `/registro/` (o el administrador puede creársela) y consultar en el portal **Mis vehículos** si su auto ya está listo para retirar. Las funcionalidades de autenticación y roles funcionan con MongoDB Atlas (verificado el 10 de diciembre de 2026) y con SQLite para pruebas locales.
 
 ### 1.3 Sistema de procesamiento de transacciones (TPS)
 
@@ -186,8 +187,9 @@ Los actores representan a las personas que intervienen en los procesos del talle
 | Mecánico | Consulta de sus propias órdenes, registro de repuestos, mano de obra y finalización de reparaciones; consulta de stock. |
 | Bodeguero | Registro de nuevos repuestos, consulta de existencias, movimientos e historial de compras. No registra compras ni accede al MIS o DSS. |
 | Cajero | Consulta de órdenes, generación de facturas y registro de pagos. |
+| Cliente | Solo su portal **Mis vehículos**: estado de la orden actual en cuatro pasos (Recibido → En reparación → Reparación terminada → Listo para retirar), repuestos usados, factura e historial. Nunca ve vehículos de otros clientes ni las pantallas internas del ERP. |
 
-El sistema adapta los menús y accesos rápidos al rol del usuario y restringe las operaciones desde las vistas de Django. La gestión de usuarios permite crear, editar y desactivar cuentas, así como vincular las cuentas de los mecánicos con su registro en el taller. Las pruebas exhaustivas de permisos y seguridad siguen pendientes.
+El sistema adapta los menús y accesos rápidos al rol del usuario y restringe las operaciones desde las vistas de Django. La gestión de usuarios permite crear, editar y desactivar cuentas, así como vincular las cuentas de los mecánicos y de los clientes con su registro en el taller. Las pruebas exhaustivas de permisos y seguridad siguen pendientes.
 
 ### 2.3 Integración del sistema ERP
 
@@ -588,7 +590,7 @@ La autenticación utiliza los modelos de Django. La adaptación de sus migracion
 | [erp/usuarios_forms.py](erp/usuarios_forms.py) | Formularios y validaciones de cuentas. |
 | [erp/usuarios_views.py](erp/usuarios_views.py) | Creación, edición, desactivación y asignación de roles. |
 
-La compatibilidad de las nuevas migraciones y operaciones de autenticación con MongoDB se encuentra pendiente de verificación.
+Las migraciones y las operaciones de autenticación se aplicaron y verificaron en MongoDB Atlas el 10 de diciembre de 2026 (base `autocore_erp`).
 
 ---
 
@@ -702,7 +704,9 @@ Una vez confirmada la configuración y compatibilidad, ejecutar:
 python manage.py migrate
 ```
 
-La autenticación se ha probado localmente con SQLite, pero las migraciones específicas de MongoDB no se ejecutaron en esas pruebas; su funcionamiento todavía no se ha confirmado.
+El 10 de diciembre de 2026 se ejecutaron `migrate`, `crear_roles` y `cargar_datos --reset` sobre MongoDB Atlas (base `autocore_erp`) sin errores.
+
+Para iniciar el sistema con MongoDB en Windows basta con ejecutar `iniciar.bat` (lee la conexión del archivo `.env`). Para usar SQLite sin internet: `iniciar.bat sqlite`.
 
 ### 5.6 Ejecución local mediante SQLite
 
@@ -751,6 +755,27 @@ python manage.py cargar_datos --reset
 
 Esta opción debe utilizarse únicamente cuando se desea reiniciar los datos de prueba y se ha comprobado que no se eliminará información necesaria para otros integrantes del equipo.
 
+La carga también deja listas dos cuentas de demostración del portal del cliente (solo para pruebas locales):
+
+| Usuario | Contraseña | Cliente | Qué se ve en el portal |
+| --- | --- | --- | --- |
+| `maria` | `cliente123` | María Fernanda López | Chevrolet Aveo **listo para retirar**, con la factura pendiente de pago. |
+| `carlos` | `cliente123` | Carlos Mendoza | Kia Sportage **en reparación** con el mecánico asignado y los repuestos usados. |
+
+También crea cuentas de demostración del personal, una por rol (solo para pruebas locales y la defensa; en un taller real se crean desde **Gestión de usuarios** con contraseñas propias):
+
+| Usuario | Contraseña | Rol | Qué puede hacer |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | Administrador | Todo el ERP y la gestión de usuarios (crear cuentas y asignar roles). |
+| `gerente` | `gerente123` | Gerente | Panel MIS, DSS, compras, inventario y consulta de órdenes y facturas. |
+| `recepcion` | `recepcion123` | Recepcionista | Clientes, vehículos y apertura de órdenes de trabajo con mecánico asignado. |
+| `mecanico` | `mecanico123` | Mecánico (Luis Guamán) | Sus órdenes asignadas: agregar repuestos, mano de obra y finalizar. |
+| `mecanico2` | `mecanico123` | Mecánico (Jorge Pillajo) | Igual que el anterior, con sus propias órdenes. |
+| `bodega` | `bodega123` | Bodeguero | Repuestos, existencias y movimientos de inventario. |
+| `caja` | `caja123` | Cajero | Facturar órdenes finalizadas y registrar pagos. |
+
+Un cliente nuevo puede crear su cuenta desde el enlace **Crea tu cuenta** de la pantalla de inicio de sesión (`/registro/`). Si su cédula o RUC ya está registrado en el taller, debe escribir el teléfono que dio en la recepción; así la cuenta se vincula con sus vehículos y nadie puede apropiarse de los de otra persona.
+
 ### 5.8 Ejecución del sistema
 
 Antes de iniciar el servidor por primera vez, y después de preparar la base de datos seleccionada, crear los grupos del ERP y una cuenta de superusuario:
@@ -760,7 +785,7 @@ python manage.py crear_roles
 python manage.py createsuperuser
 ```
 
-El comando `crear_roles` registra los seis grupos del sistema. `createsuperuser` permite crear la cuenta inicial con acceso completo. No se deben publicar las contraseñas ni las credenciales de conexión.
+El comando `crear_roles` registra los siete grupos del sistema (seis del personal y el de clientes). `createsuperuser` permite crear la cuenta inicial con acceso completo. No se deben publicar las contraseñas ni las credenciales de conexión.
 
 Para iniciar el servidor de desarrollo:
 
@@ -955,6 +980,9 @@ El proyecto incluye pruebas automáticas en el archivo [servicios/tests.py](serv
 | Facturación | Cálculo del IVA y prevención de facturas duplicadas. |
 | Indicadores MIS | Actualización de los indicadores mediante las transacciones registradas. |
 | Recomendaciones DSS | Selección de proveedores y comparación de escenarios. |
+| Registro del cliente | Cuenta nueva, vinculación de una cédula existente (con su teléfono), rechazo de una segunda cuenta y validación de cédula/RUC y contraseñas. |
+| Portal del cliente | Estado "listo para retirar" y "en reparación", factura, y que el cliente solo vea sus propios vehículos. |
+| Permisos del cliente | Respuesta 403 en las pantallas internas, ingreso directo al portal y creación de cuentas de cliente por el administrador. |
 
 Para ejecutar las pruebas:
 
@@ -963,6 +991,8 @@ python manage.py test
 ```
 
 **Resultado obtenido el 6 de diciembre de 2026:** se ejecutó `python manage.py check` sin errores y las 17 pruebas automáticas existentes finalizaron correctamente utilizando SQLite.
+
+**Resultado obtenido el 8 de diciembre de 2026:** con el portal del cliente, las 30 pruebas automáticas finalizan correctamente con SQLite, y `makemigrations --check` confirma que las migraciones de MongoDB coinciden con los modelos.
 
 ### 6.6 Prueba manual de integración y acceso por roles
 
@@ -979,7 +1009,32 @@ Durante las pruebas locales se crearon cuentas de los seis roles y se verificaro
 
 También se comprobó la visualización de órdenes asignadas al mecánico y la denegación de acceso del recepcionista a módulos no autorizados. Después de estas pruebas se ajustaron los permisos para reservar el MIS, DSS y las compras a gerencia y administración; las 17 pruebas existentes volvieron a pasar.
 
-**Pendiente de verificación:** acceso del bodeguero y gerente después del último ajuste, pruebas directas de rutas y solicitudes POST, protección de cuentas administrativas inactivas, validación de la compra recomendada y compatibilidad con MongoDB. No se ha ejecutado una compra nueva para comprobar el último cambio de permisos.
+**Pendiente de verificación:** acceso del bodeguero y gerente después del último ajuste, pruebas directas de rutas y solicitudes POST, protección de cuentas administrativas inactivas y validación de la compra recomendada. La compatibilidad con MongoDB quedó verificada (ver 6.7). No se ha ejecutado una compra nueva para comprobar el último cambio de permisos.
+
+### 6.7 Verificación con MongoDB Atlas (10 de diciembre de 2026)
+
+El ERP se ejecutó sobre MongoDB Atlas (clúster `Cluster0`, base `autocore_erp`), sin `DB_ENGINE=sqlite`.
+
+| Verificación | Resultado |
+| --- | --- |
+| `migrate` (incluye `servicios.0003_cliente_usuario`) | Todas las migraciones aplicadas sin errores. |
+| `crear_roles` y `cargar_datos --reset` | 7 roles, 9 cuentas demo, 6 repuestos, 3 proveedores, 4 clientes, 6 vehículos, 3 mecánicos y 72 órdenes. |
+| Pruebas automáticas | 35 de 35 correctas en SQLite y en MongoDB (una prueba comparaba el id de sesión como entero; se corrigió para aceptar `ObjectId`). |
+| Caso válido desde las pantallas | Recepción abre la OT del Toyota Hilux con Luis Guamán; el mecánico agrega 2 × R001 y el stock baja de 16 a 14; se registra $15,00 de mano de obra; caja emite la factura por **$82,80** y registra el pago en efectivo. |
+| Excepción desde las pantallas | Agregar 999 × R001: "Stock insuficiente… hay 14 y se pidieron 999"; el stock se mantiene en 14. |
+| MIS | El panel gerencial muestra los ingresos semanales calculados con las facturas almacenadas en MongoDB. |
+
+Documentos en las colecciones principales después de la carga y del caso válido:
+
+| Colección | Documentos |
+| --- | ---: |
+| `servicios_ordentrabajo` | 75 |
+| `servicios_repuestousado` | 105 |
+| `inventario_movimientoinventario` | 111 |
+| `facturacion_factura` | 70 |
+| `auth_user` | 9 |
+
+Las colecciones pueden revisarse en MongoDB Atlas → **Data Explorer** → `autocore_erp`.
 
 ---
 
@@ -989,9 +1044,9 @@ También se comprobó la visualización de órdenes asignadas al mecánico y la 
 
 | Integrante | Rol | Tareas asignadas | Aporte realizado | Evidencia |
 | --- | --- | --- | --- | --- |
-| Diego Terán | | | | |
-| Carlos Chalparizan | | | | |
-| Dario Franco | | | | |
+| Diego Terán | Desarrollador | Programar y ampliar los módulos del ERP. | Programó las mejoras del ERP: roles, gestión de usuarios, asignación de mecánicos y diseño de las pantallas. | [PR #1](https://github.com/porchlat/proyecto-final-erp/pull/1) y commits del 6 de diciembre de 2026. |
+| Carlos Chalparizan | Administrador del proyecto | Organizar al equipo, distribuir tareas y dar seguimiento a la entrega. | Organizó el trabajo y las tareas del equipo. | Historial del repositorio y seguimiento del equipo. |
+| Dario Franco | Asegurador de calidad | Verificar que el sistema funcione correctamente antes de la entrega. | Revisión de pantallas y permisos por rol, pruebas del flujo integrado, portal y registro del cliente, y verificación con MongoDB. | Rama `cliente-portal`, pruebas automáticas (35) y sección 6 del README. |
 
 ### 7.2 Seguimiento del desarrollo
 
